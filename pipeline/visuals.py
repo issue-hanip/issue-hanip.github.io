@@ -86,12 +86,7 @@ def emoji_png(ch: str, work: Path) -> Path | None:
     except ValueError:
         return None
     out = work / f"emoji_{ord(base[0]):x}.png"
-    names = [name.capitalize()]
-    words = {w for w in name.lower().replace("-", " ").split() if len(w) > 2}
-    folders = _fluent_folders()
-    # 유니코드 이름과 폴더 이름이 다른 경우 (SCALES → Balance scale): 단어가 겹치는 폴더
-    names += [f for f in folders if words and words & {w.rstrip("s") for w in f.lower().split()}
-              | {w.rstrip("s") + "s" for w in f.lower().split()}][:3]
+    names = [name.capitalize()] + similar_folders(name, _fluent_folders())
     for d in dict.fromkeys(names):
         f = d.lower().replace(" ", "_").replace("-", "_")
         try:
@@ -102,6 +97,14 @@ def emoji_png(ch: str, work: Path) -> Path | None:
         except requests.RequestException:
             pass
     return None
+
+
+def similar_folders(name: str, folders: list[str], n: int = 3) -> list[str]:
+    """유니코드 이름과 폴더 이름이 다른 경우 (SCALES → Balance scale): 단어(단수·복수 무시)가 겹치는 폴더.
+    겹치는 단어가 없으면 빈 목록 (11-29: 예전 식은 연산자 우선순위 때문에 늘 참이 되어
+    이름이 안 맞는 이모지가 전부 목록 맨 앞 '1st place medal'로 바뀌었다)."""
+    words = {w.rstrip("s") for w in name.lower().replace("-", " ").split() if len(w) > 2}
+    return [f for f in folders if words & {w.rstrip("s") for w in f.lower().replace("-", " ").split()}][:n]
 
 
 _FOLDERS: list[str] | None = None

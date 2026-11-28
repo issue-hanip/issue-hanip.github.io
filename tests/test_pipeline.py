@@ -206,6 +206,13 @@ class T(unittest.TestCase):
         self.assertEqual([v["id"] for v in res["unknown"]], ["OTHER"])
         self.assertEqual(res["missing"], [])
 
+    def test_emoji_similar_folders(self):
+        from pipeline import visuals
+        folders = ["1st place medal", "2nd place medal", "Balance scale", "Satellite antenna", "Person bowing"]
+        self.assertEqual(visuals.similar_folders("SCALES", folders), ["Balance scale"])
+        self.assertEqual(visuals.similar_folders("PERSON BOWING DEEPLY", folders), ["Person bowing"])
+        self.assertEqual(visuals.similar_folders("LOVE LETTER", folders), [])  # 겹치는 단어 없으면 메달로 바뀌지 않음
+
 
 if __name__ == "__main__":
     unittest.main()
