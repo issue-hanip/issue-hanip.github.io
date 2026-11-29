@@ -105,9 +105,11 @@ def do_shorts(conn, cfg, summary, tts_override=None, fake=False):
             path = shorts.VIDEO_DIR / f"{v['slug']}.mp4"
             if not path.exists():
                 continue
+            kind = conn.execute("SELECT category FROM stories WHERE slug=?", (v["slug"],)).fetchone()
+            cat_id = (cfg["youtube"].get("category_by_kind") or {}).get(kind[0] if kind else "", cfg["youtube"]["category_id"])
             try:
                 vid = youtube.upload(path, v["title"], v["description"], json.loads(v["tags"]),
-                                     cfg["youtube"]["privacy"], cfg["youtube"]["category_id"],
+                                     cfg["youtube"]["privacy"], cat_id,
                                      expected_channel=cfg["youtube"].get("expected_channel"))
                 conn.execute("UPDATE videos SET status='uploaded', youtube_id=?, error=NULL, updated_at=? WHERE slug=?",
                              (vid, db.now_iso(), v["slug"]))

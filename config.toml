@@ -57,6 +57,7 @@ max_clips = 1
 upload = true                 # YT_* 비밀값이 있을 때만 실제 업로드
 privacy = "public"
 category_id = "25"            # 25=뉴스/정치 (24=엔터테인먼트)
+category_by_kind = { "연예" = "24", "트렌드" = "24", "화제" = "24" }  # 11-29 성과 개선: 연예·가벼운 화제는 엔터테인먼트 분류로 (사회·꿀팁은 25 유지)
 expected_channel = "이슈 한입"  # 토큰의 채널 이름이 이것과 다르면 업로드하지 않음 (실거래가 채널 오업로드 방지)
 
 [instagram]
