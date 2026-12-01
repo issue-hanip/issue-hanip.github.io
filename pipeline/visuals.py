@@ -103,8 +103,17 @@ def similar_folders(name: str, folders: list[str], n: int = 3) -> list[str]:
     """유니코드 이름과 폴더 이름이 다른 경우 (SCALES → Balance scale): 단어(단수·복수 무시)가 겹치는 폴더.
     겹치는 단어가 없으면 빈 목록 (11-29: 예전 식은 연산자 우선순위 때문에 늘 참이 되어
     이름이 안 맞는 이모지가 전부 목록 맨 앞 '1st place medal'로 바뀌었다)."""
-    words = {w.rstrip("s") for w in name.lower().replace("-", " ").split() if len(w) > 2}
-    return [f for f in folders if words & {w.rstrip("s") for w in f.lower().replace("-", " ").split()}][:n]
+    stop = {"with", "face", "and", "the", "button", "sign", "symbol"}   # 12-02: 'face'만 겹쳐 😈 등이 붙던 문제
+    def ws(x):
+        return {w.rstrip("s") for w in x.lower().replace("-", " ").split() if len(w) > 2}
+    words = ws(name) - stop
+    neg = {"horn", "skull", "angry", "pouting", "vomiting", "imp", "clown", "pile", "cursing", "ogre", "goblin"}
+    # 대체로 들어가면 뜻이 뒤집히는 부정적 이모지는, 원래 이름에 그 단어가 있을 때만
+    ok = [f for f in folders if not ((ws(f) & neg) - ws(name))]
+    scored = [(len(words & ws(f)), -len(ws(f) - words), i, f) for i, f in enumerate(ok)]
+    scored = [x for x in scored if x[0] > 0]
+    scored.sort(key=lambda x: (-x[0], -x[1], x[2]))   # 많이 겹치고, 군더더기 단어가 적은 폴더 먼저
+    return [x[3] for x in scored[:n]]
 
 
 _FOLDERS: list[str] | None = None

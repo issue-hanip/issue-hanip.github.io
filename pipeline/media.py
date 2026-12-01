@@ -47,13 +47,29 @@ def license_rank(lic: str) -> int | None:
     return None
 
 
-def _norm(s: str) -> str:
-    return re.sub(r"[^0-9a-z가-힣]", "", (s or "").lower())
+def _tokens(s: str) -> list[str]:
+    """단어 목록. 로마자 이름의 하이픈(Min-seok)은 한 단어로 붙인다."""
+    s = re.sub(r"(?<=[a-z])-(?=[a-z])", "", (s or "").lower())
+    return re.findall(r"[0-9a-z가-힣]+", s)
 
 
 def name_in_title(title: str, names: list[str]) -> bool:
-    t = _norm(title)
-    return any(len(_norm(n)) >= 2 and _norm(n) in t for n in names if n)
+    """이름이 제목의 '단어 경계'에 맞게 들어 있는지 (이어진 단어들을 붙인 것이 이름과 같아야 함).
+    12-02: 예전 부분 문자열 비교로 'Kim Min'(배우 김민)에 'Kim_Min-seok' 사진이, '김민'에 '김민석'이 붙던 문제."""
+    tt = _tokens(title)
+    for n in names:
+        key = "".join(_tokens(n))
+        if len(key) < 2:
+            continue
+        for i in range(len(tt)):
+            acc = ""
+            for j in range(i, len(tt)):
+                acc += tt[j]
+                if acc == key:
+                    return True
+                if not key.startswith(acc):
+                    break
+    return False
 
 
 def _clean(html: str) -> str:
