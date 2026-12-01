@@ -1,75 +1,75 @@
 {
  "weights": {
   "theme": {
-   "tabloid": 1.08,
-   "neon": 0.86,
-   "paper": 0.89,
-   "mint": 1.17
+   "tabloid": 1.04,
+   "neon": 0.8,
+   "paper": 0.83,
+   "mint": 1.11
   },
   "layout": {
-   "motion": 0.7,
-   "frame": 1.31
+   "motion": 0.78,
+   "frame": 1.21
   }
  },
  "stats": {
   "theme": {
    "tabloid": {
-    "n": 9,
-    "median": 1.1
+    "n": 10,
+    "median": 1.05
    },
    "paper": {
     "n": 7,
-    "median": 0.84
+    "median": 0.76
    },
    "neon": {
     "n": 10,
-    "median": 0.82
+    "median": 0.74
    },
    "mint": {
-    "n": 9,
-    "median": 1.23
+    "n": 14,
+    "median": 1.13
    }
   },
   "category": {
    "연예": {
-    "n": 22,
-    "median": 1.22
+    "n": 26,
+    "median": 1.1
    },
    "사회": {
-    "n": 6,
-    "median": 0.64
+    "n": 7,
+    "median": 0.73
    },
    "꿀팁": {
     "n": 5,
-    "median": 0.12
+    "median": 0.1
    },
    "화제": {
-    "n": 1,
-    "median": 0.56
+    "n": 2,
+    "median": 0.73
    },
    "트렌드": {
     "n": 1,
-    "median": 0.96
+    "median": 0.87
    }
   },
   "layout": {
    "frame": {
     "n": 16,
-    "median": 1.37
+    "median": 1.25
    },
    "motion": {
-    "n": 19,
-    "median": 0.66
+    "n": 25,
+    "median": 0.76
    }
   },
   "visual": {
    "nophoto": {
-    "n": 19,
-    "median": 0.96
+    "n": 21,
+    "median": 0.95
    },
    "photo": {
-    "n": 16,
-    "median": 1.08
+    "n": 20,
+    "median": 1.07
    }
   }
  },
@@ -202,7 +202,21 @@
     "motion": 0.7,
     "frame": 1.31
    }
+  },
+  {
+   "at": "2026-12-01",
+   "scored": 41,
+   "theme": {
+    "tabloid": 1.04,
+    "neon": 0.8,
+    "paper": 0.83,
+    "mint": 1.11
+   },
+   "layout": {
+    "motion": 0.78,
+    "frame": 1.21
+   }
   }
  ],
- "updated_at": "2026-11-30T18:12:22+00:00"
+ "updated_at": "2026-12-01T19:04:37+00:00"
 }
