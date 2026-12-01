@@ -86,7 +86,8 @@ def channel_uploads(token: str | None = None) -> dict:
 
 
 def upload(path, title: str, description: str, tags: list[str], privacy: str, category_id: str,
-           expected_channel: str | None = None) -> str:
+           expected_channel: str | None = None, publish_at: str | None = None) -> str:
+    """publish_at(RFC3339 UTC)이 있으면 비공개로 올리고 그 시각에 자동 공개(YouTube 예약 공개)."""
     token = access_token()
     if expected_channel:
         got = channel_title(token)
@@ -97,6 +98,9 @@ def upload(path, title: str, description: str, tags: list[str], privacy: str, ca
                     "categoryId": category_id, "defaultLanguage": "ko", "defaultAudioLanguage": "ko"},
         "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": False},
     }
+    if publish_at:
+        meta["status"]["privacyStatus"] = "private"
+        meta["status"]["publishAt"] = publish_at
     size = os.path.getsize(path)
     init = requests.post(
         UPLOAD_URL, params={"uploadType": "resumable", "part": "snippet,status"}, timeout=60,

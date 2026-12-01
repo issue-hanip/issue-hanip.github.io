@@ -101,20 +101,27 @@ def do_shorts(conn, cfg, summary, tts_override=None, fake=False):
         (made if ok else failed).append(s["slug"] if ok else {"slug": s["slug"], "problems": problems[:3]})
         log(f"  {'영상 완성' if ok else '영상 실패'} {s['slug']} {'' if ok else problems[:2]}")
     if can_upload:
+        slots = cfg["youtube"].get("publish_slots") or []   # 12-02 실험: 시청 많은 시간대로 나눠 예약 공개
+        kst_today = datetime.now(timezone(timedelta(hours=9))).strftime("%Y-%m-%d")
+        if kst_today < cfg["youtube"].get("publish_slots_from", ""):
+            slots = []   # 시작일 전에는 바로 공개 (앞 실험의 비교 대상 숏츠를 섞지 않으려고)
+        n_up = 0
         for v in conn.execute("SELECT * FROM videos WHERE status IN ('rendered','upload_failed')").fetchall():
             path = shorts.VIDEO_DIR / f"{v['slug']}.mp4"
             if not path.exists():
                 continue
             kind = conn.execute("SELECT category FROM stories WHERE slug=?", (v["slug"],)).fetchone()
             cat_id = (cfg["youtube"].get("category_by_kind") or {}).get(kind[0] if kind else "", cfg["youtube"]["category_id"])
+            at = publish_slot(slots, n_up) if cfg["youtube"]["privacy"] == "public" else None
             try:
                 vid = youtube.upload(path, v["title"], v["description"], json.loads(v["tags"]),
                                      cfg["youtube"]["privacy"], cat_id,
-                                     expected_channel=cfg["youtube"].get("expected_channel"))
+                                     expected_channel=cfg["youtube"].get("expected_channel"), publish_at=at)
+                n_up += 1
                 conn.execute("UPDATE videos SET status='uploaded', youtube_id=?, error=NULL, updated_at=? WHERE slug=?",
                              (vid, db.now_iso(), v["slug"]))
                 uploaded.append(vid)
-                log(f"  YouTube 업로드 {v['slug']} → {vid}")
+                log(f"  YouTube 업로드 {v['slug']} → {vid}" + (f" (예약 공개 {at})" if at else ""))
             except Exception as e:
                 conn.execute("UPDATE videos SET status='upload_failed', error=?, updated_at=? WHERE slug=?",
                              (str(e)[:500], db.now_iso(), v["slug"]))
@@ -123,6 +130,20 @@ def do_shorts(conn, cfg, summary, tts_override=None, fake=False):
     summary["shorts"] = {"made": made, "failed": failed, "uploaded": uploaded}
     if failed and not made:
         raise RuntimeError(f"숏폼 {len(failed)}건 모두 실패")
+
+
+def publish_slot(slots: list[str], i: int, now: datetime | None = None, min_lead_min: int = 20) -> str | None:
+    """i번째 업로드의 예약 공개 시각(UTC RFC3339). slots 는 KST "HH:MM" 목록, 비면 None(바로 공개).
+    오늘(KST) 그 시각이 now+min_lead_min 이전이면 다음 날 같은 시각."""
+    if not slots:
+        return None
+    kst = timezone(timedelta(hours=9))
+    now = (now or datetime.now(timezone.utc)).astimezone(kst)
+    hh, mm = (int(x) for x in slots[i % len(slots)].split(":"))
+    at = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
+    if at < now + timedelta(minutes=min_lead_min):
+        at += timedelta(days=1)
+    return at.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def do_learn(conn, cfg, summary, fake=False):

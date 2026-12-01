@@ -212,6 +212,33 @@ class T(unittest.TestCase):
         self.assertEqual(visuals.similar_folders("SCALES", folders), ["Balance scale"])
         self.assertEqual(visuals.similar_folders("PERSON BOWING DEEPLY", folders), ["Person bowing"])
         self.assertEqual(visuals.similar_folders("LOVE LETTER", folders), [])  # 겹치는 단어 없으면 메달로 바뀌지 않음
+        faces = ["Angry face", "Smiling face with horns", "Grinning face with big eyes", "Star-struck"]
+        self.assertNotIn("Smiling face with horns", visuals.similar_folders("SMILING FACE WITH HEART-SHAPED EYES", faces))
+        self.assertEqual(visuals.similar_folders("SMILING FACE WITH HORNS", faces)[0], "Smiling face with horns")
+        self.assertEqual(visuals.similar_folders("GRINNING FACE", faces), ["Grinning face with big eyes"])  # 'face'만 겹치는 폴더는 제외
+
+    def test_publish_slot(self):
+        from datetime import datetime, timezone
+        from pipeline.run import publish_slot
+        now = datetime(2026, 12, 2, 18, 30, tzinfo=timezone.utc)  # KST 12-03 03:30
+        slots = ["07:30", "12:00", "19:00"]
+        self.assertEqual(publish_slot(slots, 0, now), "2026-12-02T22:30:00Z")  # KST 07:30 같은 날
+        self.assertEqual(publish_slot(slots, 1, now), "2026-12-03T03:00:00Z")
+        self.assertEqual(publish_slot(slots, 2, now), "2026-12-03T10:00:00Z")
+        self.assertEqual(publish_slot(slots, 3, now), "2026-12-02T22:30:00Z")  # 넘치면 처음으로
+        late = datetime(2026, 12, 2, 22, 20, tzinfo=timezone.utc)  # KST 07:20: 20분 안이면 다음 날
+        self.assertEqual(publish_slot(slots, 0, late), "2026-12-03T22:30:00Z")
+        self.assertIsNone(publish_slot([], 0, now))
+
+    def test_name_in_title_word_boundary(self):
+        from pipeline.media import name_in_title
+        self.assertFalse(name_in_title("File:07052026 Kim Min-seok 2.jpg", ["Kim Min", "김민"]))
+        self.assertFalse(name_in_title("File:김민석 2024.jpg", ["김민"]))
+        self.assertTrue(name_in_title("File:07052026 Kim Min-seok 2.jpg", ["Kim Min-seok"]))
+        self.assertTrue(name_in_title("File:Kim Min at event 2019.jpg", ["Kim Min"]))
+        self.assertTrue(name_in_title("File:Robert Pattinson 2019.jpg", ["Robert Pattinson"]))
+        self.assertTrue(name_in_title("File:배우_김민_2020.jpg", ["김민"]))
+        self.assertTrue(name_in_title("Category:Kim Min-seok (actor)", ["Kim Minseok"]))
 
 
 if __name__ == "__main__":
