@@ -216,6 +216,34 @@ class T(unittest.TestCase):
         self.assertNotIn("Smiling face with horns", visuals.similar_folders("SMILING FACE WITH HEART-SHAPED EYES", faces))
         self.assertEqual(visuals.similar_folders("SMILING FACE WITH HORNS", faces)[0], "Smiling face with horns")
         self.assertEqual(visuals.similar_folders("GRINNING FACE", faces), ["Grinning face with big eyes"])  # 'face'만 겹치는 폴더는 제외
+        # 12-03: 전체 목록에 'Sake'가 있으면 🍶(SAKE BOTTLE AND CUP)가 'Baby bottle'보다 먼저
+        self.assertEqual(visuals.similar_folders("SAKE BOTTLE AND CUP", ["Baby bottle", "Lotion bottle", "Sake"])[0], "Sake")
+
+    def test_fluent_folders_full_tree(self):
+        """contents API(1000개 상한) 대신 git tree API로 폴더 전체를 받는다."""
+        from unittest import mock
+        from pipeline import visuals
+
+        class R:
+            def __init__(self, data):
+                self.status_code, self._d = 200, data
+
+            def json(self):
+                return self._d
+
+        def fake_get(url, **_kw):
+            if url.endswith("/git/trees/main"):
+                return R({"tree": [{"path": "assets", "sha": "abc", "type": "tree"}]})
+            if url.endswith("/git/trees/abc"):
+                return R({"tree": [{"path": f"F{i}", "type": "tree"} for i in range(1500)] + [{"path": "x.md", "type": "blob"}]})
+            raise AssertionError(url)
+        old = visuals._FOLDERS
+        try:
+            visuals._FOLDERS = None
+            with mock.patch.object(visuals.requests, "get", side_effect=fake_get):
+                self.assertEqual(len(visuals._fluent_folders()), 1500)
+        finally:
+            visuals._FOLDERS = old
 
     def test_publish_slot(self):
         from datetime import datetime, timezone

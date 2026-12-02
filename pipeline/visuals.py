@@ -120,13 +120,24 @@ _FOLDERS: list[str] | None = None
 
 
 def _fluent_folders() -> list[str]:
+    """Fluent 이모지 폴더 이름 전체. contents API는 1000개에서 잘려('Person fencing'까지) 그 뒤 이름
+    (Sake·Wine glass 등)이 대체 후보에 없었다 → 🍶가 'Baby bottle'로 바뀜(12-03). git tree API로 전체를 받는다."""
     global _FOLDERS
     if _FOLDERS is None:
+        _FOLDERS = []
+        base = "https://api.github.com/repos/microsoft/fluentui-emoji"
         try:
-            r = requests.get("https://api.github.com/repos/microsoft/fluentui-emoji/contents/assets",
-                             headers=UA, timeout=30)
-            _FOLDERS = [x["name"] for x in r.json()] if r.status_code == 200 else []
-        except (requests.RequestException, ValueError):
+            r = requests.get(f"{base}/git/trees/main", headers=UA, timeout=30)
+            sha = next((x["sha"] for x in r.json().get("tree", []) if x.get("path") == "assets"), None) \
+                if r.status_code == 200 else None
+            if sha:
+                t = requests.get(f"{base}/git/trees/{sha}", headers=UA, timeout=30)
+                if t.status_code == 200:
+                    _FOLDERS = [x["path"] for x in t.json().get("tree", []) if x.get("type") == "tree"]
+            if not _FOLDERS:
+                r = requests.get(f"{base}/contents/assets", headers=UA, timeout=30)
+                _FOLDERS = [x["name"] for x in r.json()] if r.status_code == 200 else []
+        except (requests.RequestException, ValueError, AttributeError):
             _FOLDERS = []
     return _FOLDERS
 
