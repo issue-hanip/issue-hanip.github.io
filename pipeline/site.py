@@ -24,7 +24,9 @@ def _env():
 
 
 def _posts(conn, site):
-    vids = {r["slug"]: r["youtube_id"] for r in conn.execute("SELECT slug, youtube_id FROM videos")}
+    hidden = set(site.get("hidden_videos", []))  # 비공개로 돌린 숏츠: 블로그에 넣지 않음(기록은 유지)
+    vids = {r["slug"]: r["youtube_id"] for r in conn.execute("SELECT slug, youtube_id FROM videos")
+            if r["youtube_id"] not in hidden}
     out = []
     for r in conn.execute("SELECT * FROM stories WHERE status = 'published' ORDER BY created_at DESC"):
         p = dict(r)

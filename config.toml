@@ -10,6 +10,7 @@ author = "이슈 한입 편집팀"
 contact_email = ""
 adsense_client = ""
 google_site_verification = ""
+hidden_videos = ["yuhtcaFai14"]  # 비공개로 돌린 숏츠(12-03 김민 편: 첫 장면 사진이 다른 사람). 블로그 글에서 영상 칸을 뺌
 
 [news]
 # 무료 RSS (Google 뉴스 한국판). 한 이슈에 여러 언론사가 붙을수록 화제성이 높다고 본다.

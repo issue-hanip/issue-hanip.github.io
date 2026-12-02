@@ -129,4 +129,5 @@
 ## 검색 등록 (12-03)
 - Google 서치 콘솔: https://issue-hanip.github.io/ (URL 접두어), 소유 확인은 site_root/google0ca3dda0f1e228c8.html (지우지 않음), sitemap.xml 제출.
 - site_root/ 의 파일은 사이트 빌드 때 맨 위에 그대로 복사된다(검색 엔진 확인 파일용).
-- 네이버 서치어드바이저: 사용자가 사이트 등록(크롬 확장 접속 제한). 확인 파일 site_root/naver6387c187e4c3fc103025ba4c5863ceb6.html 배포(12-03). 지우면 안 됨. 사용자가 소유확인·sitemap.xml·feed.xml 제출.
+- 네이버 서치어드바이저: 사용자가 등록·소유확인·sitemap.xml·feed.xml 제출 완료(12-03, 크롬 확장 접속 제한). 확인 파일 site_root/naver6387c187e4c3fc103025ba4c5863ceb6.html은 지우면 안 됨.
+- 비공개로 돌린 숏츠는 config.toml `site.hidden_videos`에 넣어 블로그 글의 영상 칸에서 뺀다(기록·성과 표는 그대로). 12-03 yuhtcaFai14(김민 편).
