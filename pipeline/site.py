@@ -49,6 +49,9 @@ def build(conn, cfg, out=PUBLIC_DIR, media_dir=None) -> int:
         shutil.rmtree(out)
     out.mkdir(parents=True)
     shutil.copytree(ROOT / "static", out / "static")
+    for f in (ROOT / "site_root").glob("*"):   # 검색 엔진 소유 확인 파일 등 사이트 맨 위에 두는 파일
+        if f.is_file():
+            shutil.copy2(f, out / f.name)
     posts = _posts(conn, site)
 
     def write(rel: str, html: str):
