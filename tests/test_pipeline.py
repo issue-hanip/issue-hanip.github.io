@@ -279,7 +279,7 @@ class T(unittest.TestCase):
             scenes = [{"kind": "photo", **shot, "shots": [shot, dict(shot)]}] + [{"kind": "emoji", "emoji": "✨"}] * 4
             parts = [{"audio": mp3, "secs": 6.0, "words": None, "headline": "h", "narration": "치료제도 백신도 없는 병이 번지고 있습니다."}] * 5
             sh = {"band": {"text": "\"치료제·백신도 없어\"", "line2": "무섭게 늘어나는 무덤", "hot": ""}}
-            motion.build(d / "p", {"category": "해외"}, sh, scenes, parts, cards.THEMES[next(iter(cards.THEMES))], "이슈 한입")
+            motion.build(d / "p", {"category": "사회"}, sh, scenes, parts, cards.THEMES[next(iter(cards.THEMES))], "이슈 한입")
             html = (d / "p" / "index.html").read_text(encoding="utf-8")
         self.assertIn('class="l1"', html)
         self.assertIn("무섭게 늘어나는 무덤", html)
@@ -287,8 +287,10 @@ class T(unittest.TestCase):
         self.assertNotIn('class="clip head"', html)
         self.assertLessEqual(motion.band_size("무섭게 늘어나는 무덤") * 10, 980)
 
-    def test_world_category(self):
-        self.assertIn("해외", write.CATEGORIES)
+    def test_world_feed_without_world_category(self):
+        """12-03 사용자: '해외' 분야가 아니라 한국 시청자가 흥미 있을 소재가 기준. 세계 뉴스는 후보 출처로만."""
+        self.assertNotIn("해외", write.CATEGORIES)
+        self.assertIn("멈춰 볼 소재", write.PICK_SYSTEM)
         cfg = config.load_config()
         self.assertIn("world", [f["name"] for f in cfg["news"]["feeds"]])
         self.assertEqual(sum(f.get("share", 0) for f in cfg["news"]["feeds"]), cfg["news"]["candidates_for_pick"])

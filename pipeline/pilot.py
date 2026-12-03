@@ -48,10 +48,11 @@ def make(conn, cfg, slug: str, writer, report: dict) -> None:
                                 "body_md": story["body_md"][:2500]}, bool(people))
     by = {p["scene"]: p for p in plan["scenes"]}
     plan = {"scenes": [by.get(k) or {"scene": k, "kind": "emoji", "query_en": "", "emoji": "✨", "big": "",
-                                     "sub": "", "items": []} for k in SCENES]}
+                                     "sub": "", "items": []} for k in SCENES],
+            "abroad": bool(plan.get("abroad"))}
     vet_people = getattr(writer, "vet_photos", None)
     vt = getattr(writer, "vet_topic_photos", None)
-    foreign = story["category"] == "해외"
+    foreign = bool(plan.get("abroad"))   # 외국에서 일어난 이슈면 외국 풍경 자료 사진 허용
     scenes = visuals.resolve(plan, people, work / "vis", vet_people=vet_people,
                              vet_topic=(lambda p, w: vt(p, w, foreign_ok=foreign)) if vt else None)
     t1 = time.time()

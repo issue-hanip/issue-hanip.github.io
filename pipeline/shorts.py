@@ -130,13 +130,14 @@ def _motion(story, sh, parts, th, site, work, out, writer, vet, s) -> tuple[dict
                                 "body_md": story["body_md"][:2500]}, bool(people))
     by = {p["scene"]: p for p in plan.get("scenes", [])}
     plan = {"scenes": [by.get(k) or {"scene": k, "kind": "emoji", "query_en": "", "emoji": "✨", "big": "",
-                                     "sub": "", "items": []} for k in SCENES]}
+                                     "sub": "", "items": []} for k in SCENES],
+            "abroad": bool(plan.get("abroad"))}
     if not s.get("media", True):        # 사진 검수를 못 하면 사진 없이 (이모지·숫자·목록)
         for x in plan["scenes"]:
             if x["kind"] in ("person", "photo"):
                 x["kind"] = "emoji"
     vt = getattr(writer, "vet_topic_photos", None)
-    foreign = story["category"] == "해외"
+    foreign = bool(plan.get("abroad"))   # 외국에서 일어난 이슈면 외국 풍경 자료 사진 허용
     scenes = visuals.resolve(plan, people, work / "vis", vet_people=vet,
                              vet_topic=(lambda p, w: vt(p, w, foreign_ok=foreign)) if vt else None)
     proj = work / "project"
