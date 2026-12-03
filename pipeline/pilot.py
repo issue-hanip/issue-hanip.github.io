@@ -15,6 +15,7 @@ from .shorts import VIDEO_DIR, pick_theme
 from .write import SCENES
 
 OUT = VIDEO_DIR / "pilot"
+BAND = ""
 
 
 def sheet(mp4: Path, out: Path, n: int = 10) -> None:
@@ -28,6 +29,9 @@ def sheet(mp4: Path, out: Path, n: int = 10) -> None:
 def make(conn, cfg, slug: str, writer, report: dict) -> None:
     story = dict(conn.execute("SELECT * FROM stories WHERE slug = ?", (slug,)).fetchone())
     sh = json.loads(story["shorts"])
+    if BAND:                     # 시범용 두 줄 제목 덮어쓰기 ("첫 줄|둘째 줄")
+        l1, _, l2 = BAND.partition("|")
+        sh["band"] = {"text": l1, "line2": l2, "hot": ""}
     s = cfg["shorts"]
     work = OUT / f"_{slug}"
     work.mkdir(parents=True, exist_ok=True)
@@ -46,8 +50,10 @@ def make(conn, cfg, slug: str, writer, report: dict) -> None:
     plan = {"scenes": [by.get(k) or {"scene": k, "kind": "emoji", "query_en": "", "emoji": "✨", "big": "",
                                      "sub": "", "items": []} for k in SCENES]}
     vet_people = getattr(writer, "vet_photos", None)
+    vt = getattr(writer, "vet_topic_photos", None)
+    foreign = story["category"] == "해외"
     scenes = visuals.resolve(plan, people, work / "vis", vet_people=vet_people,
-                             vet_topic=getattr(writer, "vet_topic_photos", None))
+                             vet_topic=(lambda p, w: vt(p, w, foreign_ok=foreign)) if vt else None)
     t1 = time.time()
     theme = cards.THEMES[pick_theme(slug)]
     proj = work / "project"
@@ -69,7 +75,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("slugs", nargs="+")
     ap.add_argument("--fake-writer", action="store_true")
+    ap.add_argument("--band", default="", help="시범용 두 줄 제목: 첫 줄|둘째 줄 (모든 slug에 적용)")
     a = ap.parse_args()
+    global BAND
+    BAND = a.band
     cfg = load_config()
     conn = db.connect()
     writer = _writer(cfg, a.fake_writer)

@@ -11,6 +11,10 @@ on:
         description: "Claude 대신 가짜 장면 계획 (true/false)"
         required: false
         default: "false"
+      band:
+        description: "시범용 두 줄 제목 '첫 줄|둘째 줄' (비우면 원고 그대로)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -37,10 +41,11 @@ jobs:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           HYPERFRAMES_TELEMETRY_DISABLED: "1"
           DO_NOT_TRACK: "1"
+          PILOT_BAND: ${{ inputs.band }}
         run: |
           ARGS="${{ inputs.slugs }}"
           if [ "${{ inputs.fake_writer }}" = "true" ]; then ARGS="$ARGS --fake-writer"; fi
-          python -m pipeline.pilot $ARGS
+          python -m pipeline.pilot $ARGS --band "$PILOT_BAND"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -268,6 +268,30 @@ class T(unittest.TestCase):
         self.assertTrue(name_in_title("File:배우_김민_2020.jpg", ["김민"]))
         self.assertTrue(name_in_title("Category:Kim Min-seok (actor)", ["Kim Minseok"]))
 
+    def test_motion_layout_two_line_band_and_shots(self):
+        """12-03 벤치마킹: 두 줄 제목, 사진 장면은 2장 번갈아, 상자 자막, 장면 헤드라인 상자 없음."""
+        from pipeline import cards, motion
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            img, mp3 = d / "a.jpg", d / "a.mp3"
+            img.write_bytes(b"x"); mp3.write_bytes(b"x")
+            shot = {"file": img, "credit": "A · CC BY 4.0", "label": "자료 사진", "title": "t", "page": ""}
+            scenes = [{"kind": "photo", **shot, "shots": [shot, dict(shot)]}] + [{"kind": "emoji", "emoji": "✨"}] * 4
+            parts = [{"audio": mp3, "secs": 6.0, "words": None, "headline": "h", "narration": "치료제도 백신도 없는 병이 번지고 있습니다."}] * 5
+            sh = {"band": {"text": "\"치료제·백신도 없어\"", "line2": "무섭게 늘어나는 무덤", "hot": ""}}
+            motion.build(d / "p", {"category": "해외"}, sh, scenes, parts, cards.THEMES[next(iter(cards.THEMES))], "이슈 한입")
+            html = (d / "p" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('class="l1"', html)
+        self.assertIn("무섭게 늘어나는 무덤", html)
+        self.assertIn('id="s0p1"', html)          # 두 번째 사진
+        self.assertNotIn('class="clip head"', html)
+        self.assertLessEqual(motion.band_size("무섭게 늘어나는 무덤") * 10, 980)
+
+    def test_world_category(self):
+        self.assertIn("해외", write.CATEGORIES)
+        cfg = config.load_config()
+        self.assertIn("world", [f["name"] for f in cfg["news"]["feeds"]])
+        self.assertEqual(sum(f.get("share", 0) for f in cfg["news"]["feeds"]), cfg["news"]["candidates_for_pick"])
 
 if __name__ == "__main__":
     unittest.main()

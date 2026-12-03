@@ -1,10 +1,10 @@
 """HyperFrames(HTML+GSAP → 크롬 녹화 → mp4)로 숏츠를 만든다 (시범).
 
-화면 구성 (1080×1920):
-- 위 470px: 고정 제목 띠 (분류·채널명, 큰 제목, 강조어 빨강 튀기기)
-- 가운데 1000px: 장면별 그림 — 인물 사진 / 자료 사진(Ken Burns) / 3D 이모지(떠다님·회전) / 큰 숫자(카운트업) / 체크리스트
-  + 음성과 단어 단위로 맞춘 큰 자막(단어가 튀어나오고 강조어는 색)
-- 아래 450px: 장면 헤드라인 상자, 안내 문구, 진행 막대
+화면 구성 (1080×1920, 12-03 사용자 벤치마킹: SBS 뉴스 릴스 — 두 줄 제목·계속 바뀌는 화면·깔끔한 자막):
+- 위 500px: 고정 두 줄 제목 (첫 줄 강조색 = 단서, 둘째 줄 흰색 = 상황). 장식 없이 크게
+- 가운데 1100px: 장면별 그림 — 인물 사진 / 자료 사진(장면마다 2장 번갈아, Ken Burns) / 3D 이모지 / 큰 숫자 / 체크리스트
+  + 아래쪽에 반투명 상자 자막(최대 두 줄, 문장 단위)
+- 아래 320px: 채널 이름, 안내 문구, 진행 막대
 렌더: npx hyperframes render (무료, Apache 2.0). Node 22 + 크롬 + FFmpeg 필요 (GitHub Actions 기본 제공).
 """
 import html
@@ -18,7 +18,7 @@ from . import cards
 
 HF_VERSION = "0.9.72"
 ASSETS = Path(__file__).parent / "motion_assets"
-W, H, MY0, MH = 1080, 1920, 470, 1000
+W, H, MY0, MH = 1080, 1920, 500, 1100
 LABEL = {"트렌드": "트렌드", "꿀팁": "꿀팁"}
 # 렌더 서버(우분투)에 설치된 무료 글꼴을 프로젝트에 넣어 @font-face로 선언한다 (렌더러가 글꼴을 확실히 쓰게)
 NANUM = "/usr/share/fonts/truetype/nanum/"
@@ -31,7 +31,13 @@ def _e(s) -> str:
     return html.escape(str(s or ""), quote=True)
 
 
-def caption_chunks(words: list | None, narration: str, secs: float, size: int = 13) -> list[dict]:
+def band_size(text: str, base: int = 100, room: int = 980) -> int:
+    """제목 한 줄 글자 크기: 가로 room px 안에 한 줄로 (한글 1, 숫자·부호·공백 0.5칸으로 셈)."""
+    units = sum(0.5 if (ch.isdigit() or ch in " .,·%!?\"'~") else 1.0 for ch in text.strip()) or 1
+    return max(60, min(base, int(room / units)))
+
+
+def caption_chunks(words: list | None, narration: str, secs: float, size: int = 22) -> list[dict]:
     """자막 묶음 [{t0, t1, words:[(t, text)]}]. 단어 시각이 없으면 글자 수 비율로 추정."""
     if not words:
         toks = narration.split()
@@ -98,7 +104,6 @@ def build(project: Path, story: dict, sh: dict, scenes: list[dict], parts: list[
     bg = "rgb({},{},{})".format(*th["bg"])
     stripe = "rgb({},{},{})".format(*th["stripe"])
     cat = story["category"]
-    label = f"{LABEL.get(cat, cat + ' 이슈')} · {site_title}"
 
     body, js, offset = [], [], 0.0
     for i, (sc, p) in enumerate(zip(scenes, parts)):
@@ -115,16 +120,23 @@ def build(project: Path, story: dict, sh: dict, scenes: list[dict], parts: list[
         emoji_tag = (f'<img class="emo" src="assets/{Path(ef).name}">' if ef
                      else f'<div class="emo txt">{_e(sc.get("emoji") or "✨")}</div>')
         if kind in ("photo", "person") and sc.get("file"):
-            name = f"m{i}{Path(sc['file']).suffix or '.jpg'}"
-            shutil.copy(sc["file"], project / "assets" / name)
-            inner.append(f'<img class="photo" id="{sid}p" src="assets/{name}">')
+            shots = sc.get("shots") or [sc]
+            n = len(shots)
+            seg = secs / n
+            for k, sh_ in enumerate(shots):
+                name = f"m{i}_{k}{Path(sh_['file']).suffix or '.jpg'}"
+                shutil.copy(sh_["file"], project / "assets" / name)
+                pid = f"{sid}p{k}"
+                inner.append(f'<div class="shot" id="{pid}"><img class="photo" src="assets/{name}">'
+                             + (f'<div class="tag">{_e(sh_["label"])}</div>' if sh_.get("label") else "")
+                             + (f'<div class="credit">{_e(sh_["credit"])}</div>' if sh_.get("credit") else "")
+                             + '</div>')
+                t0 = offset + k * seg
+                pan = 40 if (i + k) % 2 else -40
+                js.append(f'tl.fromTo("#{pid} .photo",{{scale:1.05,x:{-pan}}},{{scale:1.18,x:{pan},duration:{seg + 0.4:.2f},ease:"none"}},{t0:.3f});')
+                if k:   # 다음 사진이 겹쳐 나타남
+                    js.append(f'tl.fromTo("#{pid}",{{opacity:0}},{{opacity:1,duration:0.35,immediateRender:true}},{t0:.3f});')
             inner.append('<div class="shade"></div>')
-            if sc.get("label"):
-                inner.append(f'<div class="tag">{_e(sc["label"])}</div>')
-            if sc.get("credit"):
-                inner.append(f'<div class="credit">{_e(sc["credit"])}</div>')
-            pan = 40 if i % 2 else -40
-            js.append(f'tl.fromTo("#{sid}p",{{scale:1.04,x:{-pan}}},{{scale:1.16,x:{pan},duration:{secs:.2f},ease:"none"}},{offset:.3f});')
         elif kind == "number" and sc.get("big"):
             num = _parse_number(sc["big"])
             inner.append(f'<div class="orbs"><i></i><i></i><i></i></div>{emoji_tag.replace("emo", "emo side", 1)}')
@@ -159,33 +171,28 @@ def build(project: Path, story: dict, sh: dict, scenes: list[dict], parts: list[
         caps = []
         for k, ch in enumerate(caption_chunks(p.get("words"), p["narration"], secs)):
             cid = f"{sid}c{k}"
-            ws = "".join(f'<span class="w{" hot" if hot and hot in t else ""}" id="{cid}w{j}">{_e(t)}</span> '
-                         for j, (_t, t) in enumerate(ch["words"]))
-            caps.append(f'<div class="cap" id="{cid}">{ws}</div>')
+            caps.append(f'<div class="cap" id="{cid}"><span>{_e(" ".join(t for _t, t in ch["words"]))}</span></div>')
             js.append(f'tl.set("#{cid}",{{autoAlpha:1}},{offset + ch["t0"]:.3f});')
             js.append(f'tl.set("#{cid}",{{autoAlpha:0}},{offset + ch["t1"]:.3f});')
-            for j, (t, _w) in enumerate(ch["words"]):
-                js.append(f'tl.from("#{cid}w{j}",{{scale:0.4,y:30,opacity:0,duration:0.18,ease:"back.out(3)"}},{offset + max(t, ch["t0"]):.3f});')
-        # 헤드라인·전환
-        js.append(f'tl.fromTo("#h{i}",{{y:120,opacity:0}},{{y:0,opacity:1,duration:0.35,ease:"power3.out"}},{offset:.3f});')
+        # 장면 전환: 짧은 겹침 (번쩍임·닦아내기 없이)
         if i:
-            js.append(f'tl.fromTo("#flash",{{opacity:0.85}},{{opacity:0,duration:0.3,immediateRender:false}},{offset:.3f});')
-        js.append(f'tl.from("#{sid}",{{clipPath:"inset(0 0 100% 0)",duration:0.35,ease:"power2.out"}},{offset:.3f});')
+            js.append(f'tl.from("#{sid}",{{opacity:0,duration:0.25,ease:"none"}},{offset:.3f});')
         body.append(f'<section class="clip scene" id="{sid}" data-start="{offset:.3f}" data-duration="{secs:.3f}" '
                     f'data-track-index="1">{"".join(inner)}<div class="caps">{"".join(caps)}</div></section>')
-        body.append(f'<div class="clip head" id="h{i}" data-start="{offset:.3f}" data-duration="{secs:.3f}" '
-                    f'data-track-index="2"><span>{_e(p["headline"])}</span></div>')
         offset += secs
     total = offset
 
-    # 위 띠: 강조어 빨강
-    t = _e(band.get("text", ""))
-    if hot and _e(hot) in t:
-        t = t.replace(_e(hot), f'<em id="hotw">{_e(hot)}</em>', 1)
-    js.insert(0, 'tl.from("#bandt",{y:-80,opacity:0,duration:0.5,ease:"power3.out"},0);')
-    if hot:
-        js.insert(1, 'tl.fromTo("#hotw",{scale:1},{scale:1.15,duration:0.5,yoyo:true,repeat:%d,ease:"sine.inOut"},0.5);'
-                  % max(1, int(total / 2.0)))
+    # 위 띠: 두 줄 (첫 줄 강조색, 둘째 줄 흰색). 둘째 줄이 없는 옛 원고는 한 줄 + 강조어
+    l1, l2 = band.get("text", ""), band.get("line2", "")
+    if l2:
+        t = (f'<div class="l1" style="font-size:{band_size(l1)}px">{_e(l1)}</div>'
+             f'<div class="l2" style="font-size:{band_size(l2)}px">{_e(l2)}</div>')
+    else:
+        t = _e(l1)
+        if hot and _e(hot) in t:
+            t = t.replace(_e(hot), f'<em>{_e(hot)}</em>', 1)
+        t = f'<div class="l2" style="font-size:{band_size(l1)}px">{t}</div>'
+    js.insert(0, 'tl.from("#bandt",{y:-40,opacity:0,duration:0.4,ease:"power3.out"},0);')
     js.append(f'tl.fromTo("#prog",{{scaleX:0}},{{scaleX:1,duration:{total:.2f},ease:"none"}},0);')
 
     css = f"""
@@ -196,15 +203,16 @@ body {{ background: #000; }}
 #root {{ position: relative; width: {W}px; height: {H}px; overflow: hidden; background: {bg};
   font-family: "NanumGothic", sans-serif; color: {th['text']} }}
 .clip {{ position: absolute }}
-#top {{ position: absolute; left: 0; top: 0; width: {W}px; height: {MY0}px; background: #000; z-index: 5;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 40px 50px 30px }}
-#top .lab {{ font-size: 42px; color: {th['accent']}; letter-spacing: 2px; font-weight: 800 }}
-#bandt {{ font-family: "BHS"; font-size: 112px; line-height: 1.12; text-align: center; color: #fff; word-break: keep-all }}
-#bandt em {{ font-style: normal; color: {th['hot']}; display: inline-block }}
+#top {{ position: absolute; left: 0; top: 0; width: {W}px; height: {MY0}px; background: #0d1626; z-index: 5;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 60px 40px 44px }}
+#bandt {{ font-family: "BHS"; line-height: 1.18; text-align: center; color: #fff; white-space: nowrap }}
+#bandt .l1 {{ color: {th['accent']} }}
+#bandt em {{ font-style: normal; color: {th['accent']} }}
 .scene {{ left: 0; top: {MY0}px; width: {W}px; height: {MH}px; overflow: hidden; z-index: 1;
   background: radial-gradient(circle at 50% 40%, {stripe}, {bg} 70%) }}
+.shot {{ position: absolute; inset: 0; overflow: hidden }}
 .photo {{ position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30% }}
-.shade {{ position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 45%, rgba(0,0,0,.75) 100%) }}
+.shade {{ position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 70%, rgba(0,0,0,.45) 100%) }}
 .tag {{ position: absolute; left: 30px; top: 28px; background: rgba(0,0,0,.65); color: #fff; font-size: 30px;
   padding: 6px 16px; border-radius: 8px; font-weight: 700 }}
 .credit {{ position: absolute; right: 22px; top: 32px; max-width: 560px; color: rgba(255,255,255,.85); font-size: 22px;
@@ -228,30 +236,28 @@ body {{ background: #000; }}
   padding: 26px 34px; font-size: 62px; font-weight: 800; border: 3px solid rgba(255,255,255,.18) }}
 .list li b {{ display: inline-grid; place-items: center; width: 84px; height: 84px; border-radius: 50%;
   background: {th['accent']}; color: #111; font-size: 52px; flex: none }}
-.caps {{ position: absolute; left: 40px; right: 40px; bottom: 60px; height: 260px }}
-.cap {{ position: absolute; left: 0; right: 0; bottom: 0; text-align: center; visibility: hidden; opacity: 0;
-  font-size: 92px; font-weight: 900; line-height: 1.2; word-break: keep-all; color: #fff;
-  -webkit-text-stroke: 14px #000; paint-order: stroke fill; text-shadow: 0 8px 18px rgba(0,0,0,.6) }}
-.cap .w {{ display: inline-block }}
-.cap .w.hot {{ color: {th['accent']} }}
-.head {{ left: 50px; right: 50px; top: {MY0 + MH + 50}px; z-index: 4; text-align: center }}
-.head span {{ display: inline-block; background: {th['accent']}; color: #111; font-family: "BHS"; font-size: 80px;
-  padding: 14px 34px; border-radius: 18px; word-break: keep-all }}
-#foot {{ position: absolute; left: 0; right: 0; bottom: 70px; text-align: center; font-size: 30px; color: {th['muted']}; z-index: 4 }}
+.caps {{ position: absolute; left: 90px; right: 90px; bottom: 70px; height: 240px; z-index: 3 }}
+.cap {{ position: absolute; left: 0; right: 0; bottom: 0; text-align: center; visibility: hidden; opacity: 0 }}
+.cap span {{ display: inline-block; max-width: 900px; background: rgba(10,14,24,.78); color: #fff; font-size: 60px;
+  font-weight: 800; line-height: 1.32; padding: 14px 30px; border-radius: 10px; word-break: keep-all }}
+#bottom {{ position: absolute; left: 0; right: 0; top: {MY0 + MH}px; bottom: 0; background: #0d1626; z-index: 4;
+  display: flex; flex-direction: column; align-items: center; padding-top: 44px; gap: 12px }}
+#bottom b {{ font-family: "BHS"; font-size: 54px; color: #fff; letter-spacing: 2px }}
+#bottom b i {{ font-style: normal; color: {th['accent']} }}
+#foot {{ font-size: 26px; color: rgba(255,255,255,.6) }}
 #progbar {{ position: absolute; left: 0; bottom: 0; width: {W}px; height: 14px; background: rgba(255,255,255,.12); z-index: 4 }}
 #prog {{ width: 100%; height: 100%; background: {th['hot']}; transform-origin: 0 50% }}
-#flash {{ position: absolute; inset: 0; background: #fff; opacity: 0; z-index: 9; pointer-events: none }}
 """
     doc = f"""<!doctype html>
 <html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width={W}, height={H}">
 <script src="assets/gsap.min.js"></script><style>{css}</style></head>
 <body>
 <div id="root" data-composition-id="main" data-start="0" data-duration="{total:.3f}" data-width="{W}" data-height="{H}" data-fps="30">
-<div id="top"><div class="lab">{_e(label)}</div><div id="bandt">{t}</div></div>
+<div id="top"><div id="bandt">{t}</div></div>
 {chr(10).join(body)}
-<div id="foot">보도된 내용을 정리했습니다 · 의혹은 확정된 사실이 아닙니다</div>
+<div id="bottom"><b>{_e(site_title)} <i>·</i> {_e(LABEL.get(cat, cat))}</b>
+<div id="foot">보도된 내용을 정리했습니다 · 의혹은 확정된 사실이 아닙니다</div></div>
 <div id="progbar"><div id="prog"></div></div>
-<div id="flash"></div>
 </div>
 <script>
 window.__timelines = window.__timelines || {{}};

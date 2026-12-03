@@ -135,8 +135,10 @@ def _motion(story, sh, parts, th, site, work, out, writer, vet, s) -> tuple[dict
         for x in plan["scenes"]:
             if x["kind"] in ("person", "photo"):
                 x["kind"] = "emoji"
+    vt = getattr(writer, "vet_topic_photos", None)
+    foreign = story["category"] == "해외"
     scenes = visuals.resolve(plan, people, work / "vis", vet_people=vet,
-                             vet_topic=getattr(writer, "vet_topic_photos", None))
+                             vet_topic=(lambda p, w: vt(p, w, foreign_ok=foreign)) if vt else None)
     proj = work / "project"
     motion.build(proj, story, sh, scenes, parts, th, site["title"])
     motion.render(proj, out)

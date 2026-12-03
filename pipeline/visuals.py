@@ -154,9 +154,17 @@ def match_person(who: str, people: list[dict]) -> dict | None:
     return None
 
 
+PER_SCENE = 2   # 12-03 벤치마킹: 화면이 계속 바뀌게 사진 장면마다 사진 2장을 번갈아 (장면 5~8초 → 3~4초마다 바뀜)
+
+
+def _shot(file, credit, label, title, page) -> dict:
+    return {"file": file, "credit": credit, "label": label, "title": title, "page": page}
+
+
 def resolve(plan: dict, people: list[dict], work: Path, vet_people=None, vet_topic=None,
-            max_people_photos: int = 2) -> list[dict]:
-    """장면 계획 → 실제 자료. 장면마다 {kind, file, credit, label, emoji_file, big, sub, items}.
+            max_people_photos: int = 4) -> list[dict]:
+    """장면 계획 → 실제 자료. 장면마다 {kind, file, shots, credit, label, emoji_file, big, sub, items}.
+    shots: 그 장면에 번갈아 보여 줄 사진들(최대 PER_SCENE장, 첫 장 = file).
     사진을 못 구한 장면은 emoji로 바꾼다. emoji 그림도 없으면 글자(이모지 문자)로 보여 준다."""
     work.mkdir(parents=True, exist_ok=True)
     scenes = [dict(s) for s in plan["scenes"]]
@@ -176,12 +184,15 @@ def resolve(plan: dict, people: list[dict], work: Path, vet_people=None, vet_top
     for i in person_idx:
         pp = wants[i]
         key = (pp or {}).get("name_ko") or (pp or {}).get("name_en", "")
-        m = next((m for j, m in enumerate(found) if pp is not None and m.person == key and j not in used), None)
-        if m is None:
+        mine = [j for j, m in enumerate(found) if pp is not None and m.person == key]
+        fresh = [j for j in mine if j not in used]
+        if not fresh:
             scenes[i]["kind"] = "emoji"
             continue
-        used.add(found.index(m))
-        scenes[i].update(file=m.path, credit=m.credit(), label="", title=m.title, page=m.page)
+        pick = (fresh + [j for j in mine if j not in fresh])[:PER_SCENE]
+        used.update(pick)
+        shots = [_shot(found[j].path, found[j].credit(), "", found[j].title, found[j].page) for j in dict.fromkeys(pick)]
+        scenes[i].update(shots[0], shots=shots)
     # 자료 사진: 장면마다 후보 3장 → 한 번에 검수 → 장면별 첫 통과분
     cands, owner = [], []
     for i, s in enumerate(scenes):
@@ -204,11 +215,11 @@ def resolve(plan: dict, people: list[dict], work: Path, vet_people=None, vet_top
     for i, s in enumerate(scenes):
         if s["kind"] != "photo":
             continue
-        pick = next(((p, it) for j, ((p, it), o) in enumerate(zip(cands, owner)) if o == i and j in ok), None)
-        if pick:
-            p, it = pick
-            s.update(file=p, credit=f"{it['artist']} · {it['license']} · {it['source']}".strip(" ·"),
-                     label="자료 사진", title=it["title"], page=it["page"])
+        picks = [(p, it) for j, ((p, it), o) in enumerate(zip(cands, owner)) if o == i and j in ok][:PER_SCENE]
+        if picks:
+            shots = [_shot(p, f"{it['artist']} · {it['license']} · {it['source']}".strip(" ·"), "자료 사진",
+                           it["title"], it["page"]) for p, it in picks]
+            s.update(shots[0], shots=shots)
         else:
             s["kind"] = "emoji"
     # 이모지 그림 (모든 장면에 받아 둔다: 숫자·목록 장면에도 작게 쓴다)
@@ -219,8 +230,9 @@ def resolve(plan: dict, people: list[dict], work: Path, vet_people=None, vet_top
 
 
 def credits(scenes: list[dict]) -> str:
-    lines = [f"- {s.get('title', '').removeprefix('File:')} — {s['credit']} — {s.get('page', '')}"
-             for s in scenes if s["kind"] in ("photo", "person") and s.get("credit")]
+    lines = [f"- {x.get('title', '').removeprefix('File:')} — {x['credit']} — {x.get('page', '')}"
+             for s in scenes if s["kind"] in ("photo", "person")
+             for x in (s.get("shots") or [s]) if x.get("credit")]
     if not lines:
         return ""
     return "사진 출처 (재사용 허락된 자료, 자료 사진은 실제 사건 사진이 아님):\n" + "\n".join(dict.fromkeys(lines))
