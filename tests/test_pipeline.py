@@ -292,7 +292,7 @@ class T(unittest.TestCase):
         self.assertNotIn("해외", write.CATEGORIES)
         self.assertIn("멈춰 볼 소재", write.PICK_SYSTEM)
         cfg = config.load_config()
-        self.assertIn("world", [f["name"] for f in cfg["news"]["feeds"]])
+        self.assertTrue({"buzz", "life", "warm"} <= {f["name"] for f in cfg["news"]["feeds"]})
         self.assertEqual(sum(f.get("share", 0) for f in cfg["news"]["feeds"]), cfg["news"]["candidates_for_pick"])
 
 if __name__ == "__main__":
