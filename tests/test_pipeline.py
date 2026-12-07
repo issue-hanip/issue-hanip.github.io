@@ -295,5 +295,18 @@ class T(unittest.TestCase):
         self.assertTrue({"buzz", "life", "warm"} <= {f["name"] for f in cfg["news"]["feeds"]})
         self.assertEqual(sum(f.get("share", 0) for f in cfg["news"]["feeds"]), cfg["news"]["candidates_for_pick"])
 
+    def test_captions_use_script_words_when_tts_words_garbled(self):
+        """12-08: edge-tts가 날짜 앞뒤에서 '1월 10일. 전'·'일. 전도연의'처럼 깨진 단어를 줘 자막에 '전 일.'이 나옴."""
+        from pipeline.motion import caption_chunks
+        t = "시상식은 1월 10일. 전도연의 첫 골든글로브 트로피가 나올까요?"
+        w = [(0.1, .5, "시상식은"), (0.7, .5, "1월 10일. 전"), (1.5, .5, "일. 전도연의"), (2.4, .2, "첫"),
+             (2.6, .5, "골든글로브"), (3.2, .5, "트로피가"), (3.8, .5, "나올까요")]
+        ch = caption_chunks(w, t, 4.6)
+        shown = " ".join(x for c in ch for _t, x in c["words"])
+        self.assertEqual(shown, t)
+        starts = [tt for c in ch for tt, _x in c["words"]]
+        self.assertEqual(starts, sorted(starts))
+        self.assertAlmostEqual(starts[4], 2.4)
+
 if __name__ == "__main__":
     unittest.main()

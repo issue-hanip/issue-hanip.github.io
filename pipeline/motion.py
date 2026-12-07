@@ -37,6 +37,44 @@ def band_size(text: str, base: int = 100, room: int = 980) -> int:
     return max(60, min(base, int(room / units)))
 
 
+def _norm(s: str) -> str:
+    return "".join(ch for ch in s if ch.isalnum())
+
+
+def _align(words: list, toks: list[str], secs: float) -> list[tuple[float, str]]:
+    """대본 단어마다 시작 시각을 붙인다. words=[(시작초, 길이초, 글자)]."""
+    times: list[float | None] = [None] * len(toks)
+    norm = [_norm(t) for t in toks]
+    j = 0
+    for t, _d, text in words:
+        w = _norm(text)
+        for k in range(j, min(j + 4, len(toks))):
+            if w and norm[k] == w:
+                times[k] = t
+                j = k + 1
+                break
+    if times and times[0] is None:
+        times[0] = 0.0 if words is None or not words else min(words[0][0], secs)
+    i = 0
+    while i < len(toks):
+        if times[i] is not None:
+            i += 1
+            continue
+        a = i - 1
+        b = i
+        while b < len(toks) and times[b] is None:
+            b += 1
+        end = times[b] if b < len(toks) else max(times[a], secs - 0.3)
+        span = [len(toks[k]) + 1 for k in range(a, b)]
+        tot = sum(span) or 1
+        acc = 0
+        for k in range(a + 1, b):
+            acc += span[k - 1 - a]
+            times[k] = times[a] + (end - times[a]) * acc / tot
+        i = b
+    return [(times[k], toks[k]) for k in range(len(toks))]
+
+
 def caption_chunks(words: list | None, narration: str, secs: float, size: int = 22) -> list[dict]:
     """자막 묶음 [{t0, t1, words:[(t, text)]}]. 단어 시각이 없으면 글자 수 비율로 추정."""
     if not words:
@@ -46,11 +84,12 @@ def caption_chunks(words: list | None, narration: str, secs: float, size: int = 
         for t in toks:
             words.append((acc / tot * (secs - 0.3), 0.2, t))
             acc += len(t) + 1
-    # 문장부호는 앞 단어에 붙인다 (edge-tts 단어에는 부호가 없다)
+    # 화면 글자는 늘 대본 단어로 쓴다(문장부호 포함). edge-tts 단어는 시각만 빌린다:
+    # 날짜·숫자 앞뒤에서 edge가 '1월 10일. 전', '일. 전도연의'처럼 겹치고 깨진 단어를 주는 일이 있어(12-08)
+    # 대본 단어와 글자가 같은 것만 시각을 맞추고, 나머지는 앞뒤 맞춘 단어 사이를 글자 수 비율로 나눈다.
     toks = narration.split()
     out, cur, n = [], [], 0
-    for i, (t, _d, text) in enumerate(words):
-        disp = toks[i] if len(toks) == len(words) else text
+    for t, disp in _align(words, toks, secs):
         if cur and (n + len(disp) > size or re.search(r"[.?!…]$", cur[-1][1])):
             out.append(cur)
             cur, n = [], 0
