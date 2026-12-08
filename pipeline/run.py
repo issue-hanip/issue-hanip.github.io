@@ -175,12 +175,19 @@ def channel_audit(conn, listing: dict | None = None) -> dict:
     from .db import now_iso
     out = {"checked_at": now_iso()}
     try:
-        if listing is None:
+        live = listing is None
+        if live:
             if not youtube.configured():
                 return {**out, "error": "YouTube 자격 증명 없음"}
             listing = youtube.channel_uploads()
         ours = {r[0] for r in conn.execute("SELECT youtube_id FROM videos WHERE youtube_id IS NOT NULL")}
-        vids = listing.get("videos", [])
+        vids = list({v.get("id"): v for v in listing.get("videos", [])}.values())
+        gone = sorted(ours - {v.get("id") for v in vids})
+        if gone and live:  # 목록 조회가 가끔 영상을 빠뜨림 → 영상 ID로 다시 확인
+            found = youtube.videos_privacy(gone)
+            vids += [{"id": i, "title": "", "privacy": p, "rechecked": True} for i, p in found.items()]
+            if found:
+                out["rechecked"] = sorted(found)
         out.update(channel=listing.get("channel", ""), total=len(vids),
                    privacy={p: sum(v.get("privacy") == p for v in vids) for p in {v.get("privacy") for v in vids}},
                    unknown=[v for v in vids if v.get("id") not in ours],

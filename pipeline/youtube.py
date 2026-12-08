@@ -82,7 +82,25 @@ def channel_uploads(token: str | None = None) -> dict:
         page = j.get("nextPageToken")
         if not page:
             break
-    return {"channel": ch.get("snippet", {}).get("title", ""), "videos": out}
+    seen, uniq = set(), []
+    for v in out:  # 업로드 목록은 페이지 경계에서 같은 영상을 두 번 줄 때가 있음
+        if v["id"] not in seen:
+            seen.add(v["id"])
+            uniq.append(v)
+    return {"channel": ch.get("snippet", {}).get("title", ""), "videos": uniq}
+
+
+def videos_privacy(ids: list[str], token: str | None = None) -> dict:
+    """영상 ID별 공개 상태 {id: privacy}. 채널 목록에서 빠진 영상을 다시 확인할 때 쓴다(없는 영상은 빠짐)."""
+    if not ids:
+        return {}
+    token = token or access_token()
+    r = requests.get("https://www.googleapis.com/youtube/v3/videos", timeout=30,
+                     headers={"Authorization": f"Bearer {token}"},
+                     params={"part": "status", "id": ",".join(ids[:50])})
+    if r.status_code != 200:
+        raise YouTubeError(f"영상 상태 확인 실패 {r.status_code}: {r.text[:200]}")
+    return {it["id"]: it.get("status", {}).get("privacyStatus") for it in r.json().get("items", [])}
 
 
 def upload(path, title: str, description: str, tags: list[str], privacy: str, category_id: str,

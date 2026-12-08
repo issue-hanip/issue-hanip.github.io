@@ -206,6 +206,21 @@ class T(unittest.TestCase):
         self.assertEqual([v["id"] for v in res["unknown"]], ["OTHER"])
         self.assertEqual(res["missing"], [])
 
+    def test_channel_audit_rechecks_missing_and_dedupes(self):
+        from unittest import mock
+        from pipeline import run, youtube
+        for vid in ("A", "B", "C"):
+            self.conn.execute("INSERT INTO videos (slug, title, description, tags, seconds, status, youtube_id, variant, created_at, updated_at) "
+                              f"VALUES ('s{vid}', 't', '', '[]', 50, 'uploaded', '{vid}', '{{}}', 'x', 'x')")
+        listing = {"channel": "이슈 한입", "videos": [{"id": "A", "privacy": "public"}, {"id": "A", "privacy": "public"}]}
+        with mock.patch.object(youtube, "configured", return_value=True),                 mock.patch.object(youtube, "channel_uploads", return_value=listing),                 mock.patch.object(youtube, "videos_privacy", return_value={"B": "public"}) as vp:
+            res = run.channel_audit(self.conn)
+        vp.assert_called_once_with(["B", "C"])
+        self.assertEqual(res["total"], 2)
+        self.assertEqual(res["missing"], ["C"])
+        self.assertEqual(res["rechecked"], ["B"])
+        self.assertEqual(res["unknown"], [])
+
     def test_emoji_similar_folders(self):
         from pipeline import visuals
         folders = ["1st place medal", "2nd place medal", "Balance scale", "Satellite antenna", "Person bowing"]
