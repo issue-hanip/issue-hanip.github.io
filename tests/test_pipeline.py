@@ -221,6 +221,13 @@ class T(unittest.TestCase):
         self.assertEqual(res["rechecked"], ["B"])
         self.assertEqual(res["unknown"], [])
 
+    def test_caption_keeps_number_with_counter(self):
+        from pipeline import motion
+        ch = motion.caption_chunks(None, "식약처가 배달음식점과 무인카페 5천7백여 곳을 점검해 91곳을 적발했는데, 한정선도 포함됐어요.", 10.0)
+        texts = [" ".join(w for _t, w in c["words"]) for c in ch]
+        self.assertFalse(any(t.startswith("곳을") for t in texts), texts)
+        self.assertTrue(any("5천7백여 곳을" in t for t in texts), texts)
+
     def test_emoji_similar_folders(self):
         from pipeline import visuals
         folders = ["1st place medal", "2nd place medal", "Balance scale", "Satellite antenna", "Person bowing"]

@@ -90,7 +90,10 @@ def caption_chunks(words: list | None, narration: str, secs: float, size: int = 
     toks = narration.split()
     out, cur, n = [], [], 0
     for t, disp in _align(words, toks, secs):
-        if cur and (n + len(disp) > size or re.search(r"[.?!…]$", cur[-1][1])):
+        # '5천7백여 / 곳을'처럼 숫자와 뒤따르는 단위·조사가 갈리지 않게, 숫자로 끝난 단어 뒤 짧은 단어는 붙인다(12-09)
+        keep = (len(disp) <= 3 and re.search(r"\d[\d,.]*[천백만억조]?여?$", cur[-1][1]) is not None
+                and n + len(disp) <= size + 6) if cur else False
+        if cur and not keep and (n + len(disp) > size or re.search(r"[.?!…]$", cur[-1][1])):
             out.append(cur)
             cur, n = [], 0
         cur.append((t, disp))
