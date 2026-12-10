@@ -118,6 +118,14 @@ def _parse_number(big: str):
     return pre, val, suf, dec, "," in num
 
 
+_NO_COUNT = re.compile(r"^\s*(년|월|일|시|분|초|위|회|차|등|호|번째|세|살|기|대)")
+
+
+def _counts_up(suf: str, val: float) -> bool:
+    """날짜·시각·순위·나이처럼 0부터 세면 엉뚱한 값('11일'이 '7일')이 잠깐 보이는 숫자는 세지 않는다(12-11)."""
+    return not _NO_COUNT.match(suf or "") and not (1900 <= val <= 2100 and not suf.strip().startswith(("만", "억", "원", "명", "%")))
+
+
 def _big_size(big: str, base: int = 230, room: int = 760) -> int:
     """큰 숫자 글자 크기. 한 줄(가로 room px, 오른쪽 위 이모지 자리 제외)에 들어가게 줄인다.
     '184억5천만원'처럼 긴 값이 화면 밖으로 넘치거나 두 줄로 꺾이고 이모지와 겹치던 문제(11-27)."""
@@ -185,7 +193,7 @@ def build(project: Path, story: dict, sh: dict, scenes: list[dict], parts: list[
             inner.append(f'<div class="big" id="{sid}n" style="font-size:{_big_size(sc["big"])}px">{_e(sc["big"])}</div>'
                          f'<div class="sub" id="{sid}s">{_e(sc.get("sub"))}</div>')
             js.append(f'tl.from("#{sid}n",{{scale:0.3,opacity:0,duration:0.5,ease:"back.out(2)"}},{offset + 0.15:.3f});')
-            if num:
+            if num and _counts_up(num[2], num[1]):
                 pre, val, suf, dec, comma = num
                 fmt = ('s=Number(s).toLocaleString("en-US",{minimumFractionDigits:%d});' % dec) if comma else ""
                 js.append(

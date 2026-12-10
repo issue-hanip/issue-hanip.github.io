@@ -332,3 +332,11 @@ class T(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_number_scene_does_not_count_dates(self):
+        """12-11: 날짜 '11일'이 0부터 세어 올라가며 '7일'이 잠깐 보임 → 날짜·순위·연도는 세지 않는다."""
+        from pipeline.motion import _counts_up, _parse_number
+        for big, want in [("11일", False), ("2026년", False), ("3위", False), ("2027", False),
+                          ("5100만원", True), ("4800원", True), ("1,500만원", True), ("25%", True), ("320만", True)]:
+            _pre, val, suf, _d, _c = _parse_number(big)
+            self.assertEqual(_counts_up(suf, val), want, big)
