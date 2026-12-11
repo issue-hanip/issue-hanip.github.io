@@ -2,8 +2,8 @@
  "weights": {
   "theme": {
    "tabloid": 0.99,
-   "neon": 1.03,
-   "paper": 0.85,
+   "neon": 1.02,
+   "paper": 0.84,
    "mint": 1.01
   },
   "layout": {
@@ -65,7 +65,7 @@
   "visual": {
    "nophoto": {
     "n": 22,
-    "median": 0.93
+    "median": 0.92
    },
    "photo": {
     "n": 44,
@@ -343,7 +343,21 @@
     "motion": 0.98,
     "frame": 1.21
    }
+  },
+  {
+   "at": "2026-12-11",
+   "scored": 66,
+   "theme": {
+    "tabloid": 0.99,
+    "neon": 1.02,
+    "paper": 0.84,
+    "mint": 1.01
+   },
+   "layout": {
+    "motion": 0.98,
+    "frame": 1.21
+   }
   }
  ],
- "updated_at": "2026-12-10T18:35:27+00:00"
+ "updated_at": "2026-12-11T18:30:46+00:00"
 }
