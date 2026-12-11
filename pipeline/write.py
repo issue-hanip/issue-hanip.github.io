@@ -336,7 +336,9 @@ class ClaudeWriter:
                    if foreign_ok else
                    "(f) 한국 이슈에 쓰이므로, 다른 나라임이 드러나는 장면(외국 국기·외국어 간판·외국 건물 양식이 주인공)은 제외. "
                    "사물 클로즈업(서류·의사봉·표·돈·음식)처럼 나라가 드러나지 않는 사진은 괜찮다\n") +
-                "(g) 보여 줄 것과 관계없는 장면(예: '법원'인데 일반 주택)은 제외\n\n" + listing)
+                "(g) 보여 줄 것과 관계없는 장면(예: '법원'인데 일반 주택)은 제외\n"
+                "(h) 사진 속에 읽히는 글자(영어 포함)가 이슈와 다른 뜻이면 제외 "
+                "(예: '편지'를 보여 줄 사진에 'Letter of Resignation'(사직서)이 크게 적힘)\n\n" + listing)
         schema = {"type": "object", "properties": {"ok": {"type": "array", "items": {"type": "integer"}},
                                                    "notes": {"type": "string"}},
                   "required": ["ok", "notes"], "additionalProperties": False}
