@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS metrics (
     comments INTEGER,
     retention REAL,                  -- 평균 시청 비율(%)
     shares INTEGER,
+    engaged INTEGER,                 -- 유효 조회(engagedViews), 스쳐 지나간 재생 제외. 관찰용(학습 점수에는 안 씀)
     PRIMARY KEY (slug, platform, day)
 );
 """
@@ -26,17 +27,20 @@ CREATE TABLE IF NOT EXISTS metrics (
 
 def ensure(conn):
     conn.executescript(SCHEMA)
+    if "engaged" not in {r[1] for r in conn.execute("PRAGMA table_info(metrics)")}:
+        conn.execute("ALTER TABLE metrics ADD COLUMN engaged INTEGER")
 
 
 def _today() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
 
-def save(conn, slug, platform, views=None, likes=None, comments=None, retention=None, shares=None, day=None):
+def save(conn, slug, platform, views=None, likes=None, comments=None, retention=None, shares=None, day=None,
+         engaged=None):
     ensure(conn)
-    conn.execute("""INSERT OR REPLACE INTO metrics (slug, platform, day, views, likes, comments, retention, shares)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-                 (slug, platform, day or _today(), views, likes, comments, retention, shares))
+    conn.execute("""INSERT OR REPLACE INTO metrics (slug, platform, day, views, likes, comments, retention, shares, engaged)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                 (slug, platform, day or _today(), views, likes, comments, retention, shares, engaged))
 
 
 def _int(v):
@@ -54,7 +58,7 @@ def collect_youtube(conn) -> dict:
     if not by_id:
         return {"videos": 0, "retention": 0, "source": "-"}
     from . import youtube
-    stats, extra, source = {}, {}, []
+    stats, extra, engaged, source = {}, {}, {}, []
     if youtube.configured():
         try:
             tok = youtube.access_token()
@@ -77,6 +81,11 @@ def collect_youtube(conn) -> dict:
             source.append("analytics")
         except Exception as e:  # noqa: BLE001
             print(f"  YouTube 분석 실패: {type(e).__name__}: {str(e)[:200]}")
+        try:   # 따로 조회: 실패해도 위 지표 수집에는 영향 없음
+            end = datetime.now(timezone.utc).date()
+            engaged = youtube.engaged_views(list(by_id), (end - timedelta(days=90)).isoformat(), end.isoformat())
+        except Exception as e:  # noqa: BLE001
+            print(f"  유효 조회 수집 실패: {type(e).__name__}: {str(e)[:200]}")
     for vid in by_id:
         if vid in stats:
             continue
@@ -99,6 +108,8 @@ def collect_youtube(conn) -> dict:
         ret = a.get("avg_view_pct")
         n_ret += ret is not None
         save(conn, slug, "youtube", v if v is not None else a.get("views"),
-             l if l is not None else a.get("likes"), c, ret, a.get("shares"))
+             l if l is not None else a.get("likes"), c, ret, a.get("shares"),
+             engaged=engaged.get(vid))
     conn.commit()
-    return {"videos": len(set(stats) | set(extra)), "retention": n_ret, "source": "+".join(source) or "-"}
+    return {"videos": len(set(stats) | set(extra)), "retention": n_ret, "engaged": len(engaged),
+            "source": "+".join(source) or "-"}

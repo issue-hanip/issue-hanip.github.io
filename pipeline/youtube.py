@@ -156,6 +156,20 @@ def analytics(video_ids: list[str], start: str, end: str) -> dict:
     return out
 
 
+def engaged_views(video_ids: list[str], start: str, end: str) -> dict:
+    """영상별 유효 조회(engagedViews). {video_id: int}"""
+    token = access_token()
+    out = {}
+    for i in range(0, len(video_ids), 200):
+        r = requests.get(ANALYTICS_URL, timeout=60, headers={"Authorization": f"Bearer {token}"}, params={
+            "ids": "channel==MINE", "startDate": start, "endDate": end, "dimensions": "video",
+            "metrics": "engagedViews", "filters": "video==" + ",".join(video_ids[i:i + 200]), "maxResults": 200})
+        if r.status_code != 200:
+            raise YouTubeError(f"유효 조회 실패 {r.status_code}: {r.text[:200]}")
+        out.update({vid: int(n) for vid, n in r.json().get("rows", []) or []})
+    return out
+
+
 def _client_from_json() -> tuple[str, str, str]:
     """다운로드 폴더의 최신 client_secret_*.json 에서 클라이언트 정보를 읽는다."""
     from pathlib import Path

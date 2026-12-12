@@ -167,6 +167,27 @@ class T(unittest.TestCase):
             self.assertIn("항상 우선", g)
             self.assertEqual(learn.guidance(learn.load(), "write"), "")   # 교훈이 아직 없음
 
+    def test_engaged_views_column_added(self):
+        """옛 metrics 표에 유효 조회 칸을 더하고, 유효 조회가 실패해도 다른 지표는 저장된다."""
+        from unittest import mock
+        from pipeline import metrics, youtube
+        self.conn.executescript("DROP TABLE IF EXISTS metrics; CREATE TABLE metrics (slug TEXT NOT NULL, "
+                                "platform TEXT NOT NULL, day TEXT NOT NULL, views INTEGER, likes INTEGER, comments INTEGER, "
+                                "retention REAL, shares INTEGER, PRIMARY KEY (slug, platform, day));")
+        self.conn.execute("INSERT INTO videos (slug, title, description, tags, seconds, status, youtube_id, created_at, updated_at) "
+                          "VALUES ('e1', 't', '', '[]', 40, 'uploaded', 'vid1', '2026-01-01', '2026-01-01')")
+        resp = mock.Mock()
+        resp.json.return_value = {"items": [{"id": "vid1", "statistics": {"viewCount": "100"}}]}
+        for eng, want in ((mock.Mock(return_value={"vid1": 60}), 60), (mock.Mock(side_effect=RuntimeError("x")), None)):
+            with mock.patch.object(youtube, "configured", return_value=True), \
+                    mock.patch.object(youtube, "access_token", return_value="t"), \
+                    mock.patch.object(youtube, "analytics", return_value={"vid1": {"avg_view_pct": 50.0}}), \
+                    mock.patch.object(youtube, "engaged_views", eng), \
+                    mock.patch.object(metrics.requests, "get", return_value=resp):
+                metrics.collect_youtube(self.conn)
+            row = self.conn.execute("SELECT views, retention, engaged FROM metrics WHERE slug = 'e1'").fetchone()
+            self.assertEqual(tuple(row), (100, 50.0, want))
+
     def test_pick_layout_follows_weights(self):
         from pipeline import shorts
         slugs = [f"20261125-{i:04x}" for i in range(400)]
