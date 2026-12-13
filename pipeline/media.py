@@ -76,6 +76,13 @@ def _clean(html: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", html or "")).strip()[:60]
 
 
+def _date(v: str) -> str:
+    """'2019-10-25 …'처럼 숫자로 시작하는 날짜만. 글자 날짜('2019년 …', 'circa 1910')는 빈 값
+    (12-13: 한글 날짜가 정렬에서 오류를 내 그 편의 인물 사진이 모두 빠지던 문제)."""
+    m = re.match(r"[0-9]{4}(-[0-9]{2}){0,2}", _clean(v))
+    return m.group(0) if m else ""
+
+
 def search(names: list[str], kind: str = "bitmap", limit: int = 30) -> list[dict]:
     """이름이 제목에 들어간 파일 후보 (라이선스·크기 거름, 최신·라이선스 순)."""
     seen, out = set(), []
@@ -112,7 +119,7 @@ def search(names: list[str], kind: str = "bitmap", limit: int = 30) -> list[dict
             out.append({"title": title, "license": lic, "rank": rank,
                         "categorized": any(name_in_title(c, names) for c in cats),
                         "artist": _clean((m.get("Artist") or {}).get("value", "")),
-                        "date": (m.get("DateTimeOriginal") or {}).get("value", "")[:10],
+                        "date": _date((m.get("DateTimeOriginal") or {}).get("value", "")),
                         "url": ii.get("url"), "thumb": ii.get("thumburl") or ii.get("url"),
                         "page": ii.get("descriptionurl") or "", "duration": dur,
                         "portrait": ii.get("height", 0) >= ii.get("width", 1) * 0.95})

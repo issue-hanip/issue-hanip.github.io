@@ -64,6 +64,22 @@ class T(unittest.TestCase):
         self.assertTrue(media.name_in_title("File:20250310 Cha Eunwoo 차은우 01.jpg", ["Cha Eun-woo", "차은우"]))
         self.assertFalse(media.name_in_title("File:Seoul street.jpg", ["Cha Eun-woo", "차은우"]))
 
+    def test_media_date_text(self):
+        """글자로 적힌 촬영일이 있어도 사진 검색·정렬이 멈추지 않는다 (12-13)."""
+        from unittest import mock
+        from pipeline import media
+        self.assertEqual(media._date("2019-10-25 11:00"), "2019-10-25")
+        self.assertEqual(media._date("2019년 10월"), "2019")
+        self.assertEqual(media._date("circa 1910"), "")
+        pages = {str(i): {"title": f"File:김병만 {i}.jpg", "imageinfo": [{
+            "width": 900, "height": 1200, "url": "u", "extmetadata": {
+                "LicenseShortName": {"value": "CC BY 4.0"}, "DateTimeOriginal": {"value": d}}}]}
+            for i, d in enumerate(["촬영일 모름", "2012-06-20", "2024-01-02"])}
+        resp = mock.Mock(json=lambda: {"query": {"pages": pages}})
+        with mock.patch.object(media.requests, "get", return_value=resp):
+            out = media.search(["김병만"])
+        self.assertEqual([x["date"] for x in out], ["2024-01-02", "2012-06-20", ""])
+
     def test_assign_media(self):
         from pipeline import media, shorts
         ph = [media.Media("photo", Path(f"p{i}"), f"t{i}", "", "CC BY 3.0", "", "") for i in range(2)]
