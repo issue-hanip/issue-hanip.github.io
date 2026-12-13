@@ -346,11 +346,17 @@ class ClaudeWriter:
                          tools=["Read"], add_dir=str(paths[0].parent) if paths else None)
         return {int(i) for i in out.get("ok", []) if 0 <= int(i) < len(paths)}
 
-    def plan_visuals(self, story: dict, has_people: bool) -> dict:
+    def plan_visuals(self, story: dict, has_people: bool, places: bool = False) -> dict:
         """숏츠 장면마다 화면에 무엇을 보여 줄지 정한다 (새 사실 없이 대본에 있는 내용만)."""
         user = ("숏츠 대본과 글(JSON):\n" + json.dumps(story, ensure_ascii=False, indent=1)
                 + f"\n\n인물 사진 사용 가능: {'예' if has_people else '아니오 (person 쓰지 말 것)'}")
-        return self._call(VISUAL_SYSTEM, user, VISUAL_SCHEMA, "low")
+        if not places:
+            return self._call(VISUAL_SYSTEM, user, VISUAL_SCHEMA, "low")
+        schema = copy.deepcopy(VISUAL_SCHEMA)
+        item = schema["properties"]["scenes"]["items"]
+        item["properties"]["place"] = {"type": "string"}
+        item["required"].append("place")
+        return self._call(VISUAL_SYSTEM + PLACE_RULES, user, schema, "low")
 
 
 VISUAL_SCHEMA = {
@@ -398,6 +404,17 @@ kind:
 """
 
 
+PLACE_RULES = """
+추가 규칙 (place):
+- 그 장면 대본이 실제 장소·건물·공공기관을 말하면 photo로 하고 place에 그 이름을 한국어 정식 이름 하나로 적는다
+  (예: "인천국제공항", "서귀포시", "고척스카이돔", "헌법재판소"). 시스템이 바로 그것의 사진을 먼저 찾고, 없으면 query_en 을 쓴다.
+- 대본·글에 이름이 나온 것만 적는다. 짐작해서 적지 않는다. 동네보다 넓은 곳("대한민국", "서울특별시")은 적지 않는다.
+- 사람·그룹·작품·회사·상표 이름은 적지 않는다. 범죄·사고가 난 개인 집·가게·학교처럼 피해가 갈 수 있는 곳도 적지 않는다.
+- 작은 시설이면 그 시설이 있는 산·읍·구의 이름을 적는 편이 사진이 잘 나온다 (예: 스키장 → 그 산 이름). 단, 대본·글에 나온 이름일 때만.
+- 없으면 빈 문자열. query_en 은 place가 있어도 반드시 채운다.
+"""
+
+
 class FakeWriter:
     """테스트용: Claude를 부르지 않고 규칙을 지키는 고정 원고를 돌려준다."""
 
@@ -431,7 +448,7 @@ class FakeWriter:
         return {"approved": self.approve, "issues": [] if self.approve else ["테스트 반려"], "suggestions": [],
                 "risk": "낮음"}
 
-    def plan_visuals(self, story, has_people):
+    def plan_visuals(self, story, has_people, places=False):
         kinds = ["emoji", "number", "photo", "list", "emoji"]
         return {"scenes": [{"scene": k, "kind": kinds[i], "who": "", "query_en": "film camera" if kinds[i] == "photo" else "",
                             "emoji": "🎬", "big": "3일" if kinds[i] == "number" else "", "sub": "촬영 중단",

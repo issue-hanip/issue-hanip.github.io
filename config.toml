@@ -56,6 +56,7 @@ max_narration_chars = 95
 media = true          # Wikimedia Commons 인물 사진·영상 (재사용 허락된 것만)
 max_photos = 4
 max_clips = 1
+place_photos = false  # 실제 장소·기관 이름으로 그 사진을 찾기 (places.py, 12-13 연구). 12-18 화면 실험 판단 뒤 켜서 실험
 
 [youtube]
 upload = true                 # YT_* 비밀값이 있을 때만 실제 업로드

@@ -64,6 +64,48 @@ class T(unittest.TestCase):
         self.assertTrue(media.name_in_title("File:20250310 Cha Eunwoo 차은우 01.jpg", ["Cha Eun-woo", "차은우"]))
         self.assertFalse(media.name_in_title("File:Seoul street.jpg", ["Cha Eun-woo", "차은우"]))
 
+    def test_places_choose(self):
+        """실제 장소 사진: 나라가 맞고 이름이 같은 항목만, 동명이지는 쓰지 않는다 (12-13)."""
+        from pipeline import media, places
+        val = lambda v: [{"mainsnak": {"datavalue": {"value": v}}}]
+        def ent(i, name, country=None, pos=None):
+            c = {"P18": val(f"{i}.jpg")}
+            if country:
+                c["P17"] = val({"id": country})
+            if pos:
+                c["P625"] = val({"latitude": pos[0], "longitude": pos[1]})
+            return {"id": i, "labels": {"ko": {"value": name}}, "claims": c}
+        general = ent("Q1", "헌법재판소")                                  # 나라 없는 일반 개념
+        korea = ent("Q2", "대한민국 헌법재판소", "Q884", (37.58, 126.98))
+        japan = ent("Q3", "국회의사당", "Q17", (35.67, 139.74))
+        self.assertEqual(places.choose("헌법재판소", [general, korea])["id"], "Q2")
+        self.assertIsNone(places.choose("헌법재판소", [general]))
+        self.assertIsNone(places.choose("국회의사당", [japan]))
+        self.assertEqual(places.choose("국회의사당", [japan], abroad=True)["id"], "Q3")
+        self.assertIsNone(places.choose("헌법", [korea]))                  # 이름 일부만 같으면 안 됨
+        a, b = ent("Q4", "중앙시장", "Q884", (37.5, 127.0)), ent("Q5", "중앙시장", "Q884", (35.1, 129.0))
+        self.assertIsNone(places.choose("중앙시장", [a, b]))
+        self.assertTrue(places.license_ok("KOGL Type 1"))
+        self.assertFalse(places.license_ok("KOGL Type 3"))
+        self.assertIsNone(media.license_rank("KOGL Type 1"))               # 인물 사진에는 아직 쓰지 않는다
+
+    def test_visuals_place_photo(self):
+        """place 사진은 켰을 때만 쓰고, 화면에 장소 이름을 적는다."""
+        from unittest import mock
+        from pipeline import media, places, visuals
+        item = {"title": "File:a.jpg", "license": "CC0", "artist": "x", "thumb": "u", "page": "p", "source": "s"}
+        plan = {"abroad": False, "scenes": [{"scene": "what", "kind": "photo", "who": "", "query_en": "q",
+                                             "place": "한라산", "emoji": "", "big": "", "sub": "", "items": []}]}
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(places, "candidates", return_value=[item]) as cand, \
+                mock.patch.object(visuals, "topic_candidates", return_value=[dict(item, title="File:b.jpg")]), \
+                mock.patch.object(media, "_download", return_value=True):
+            off = visuals.resolve(plan, [], Path(d))
+            cand.assert_not_called()
+            on = visuals.resolve(plan, [], Path(d), use_places=True)
+        self.assertEqual([s["label"] for s in off[0]["shots"]], ["자료 사진"])
+        self.assertEqual([s["label"] for s in on[0]["shots"]], ["한라산 · 자료 사진", "자료 사진"])
+
     def test_media_date_text(self):
         """글자로 적힌 촬영일이 있어도 사진 검색·정렬이 멈추지 않는다 (12-13)."""
         from unittest import mock

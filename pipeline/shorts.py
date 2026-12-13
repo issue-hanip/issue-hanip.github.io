@@ -127,7 +127,8 @@ def _motion(story, sh, parts, th, site, work, out, writer, vet, s) -> tuple[dict
     from . import motion, visuals
     people = (sh.get("people") or []) if s.get("media", True) else []
     plan = writer.plan_visuals({"category": story["category"], "title": story["title"], "shorts": sh,
-                                "body_md": story["body_md"][:2500]}, bool(people))
+                                "body_md": story["body_md"][:2500]}, bool(people),
+                               places=bool(s.get("place_photos")))
     by = {p["scene"]: p for p in plan.get("scenes", [])}
     plan = {"scenes": [by.get(k) or {"scene": k, "kind": "emoji", "query_en": "", "emoji": "✨", "big": "",
                                      "sub": "", "items": []} for k in SCENES],
@@ -139,7 +140,8 @@ def _motion(story, sh, parts, th, site, work, out, writer, vet, s) -> tuple[dict
     vt = getattr(writer, "vet_topic_photos", None)
     foreign = bool(plan.get("abroad"))   # 외국에서 일어난 이슈면 외국 풍경 자료 사진 허용
     scenes = visuals.resolve(plan, people, work / "vis", vet_people=vet,
-                             vet_topic=(lambda p, w: vt(p, w, foreign_ok=foreign)) if vt else None)
+                             vet_topic=(lambda p, w: vt(p, w, foreign_ok=foreign)) if vt else None,
+                             use_places=bool(s.get("place_photos")))
     proj = work / "project"
     motion.build(proj, story, sh, scenes, parts, th, site["title"])
     motion.render(proj, out)

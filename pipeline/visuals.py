@@ -12,7 +12,7 @@ from urllib.parse import quote
 
 import requests
 
-from . import media
+from . import media, places
 
 UA = media.UA
 OPENVERSE = "https://api.openverse.org/v1/images/"
@@ -162,7 +162,7 @@ def _shot(file, credit, label, title, page) -> dict:
 
 
 def resolve(plan: dict, people: list[dict], work: Path, vet_people=None, vet_topic=None,
-            max_people_photos: int = 4) -> list[dict]:
+            max_people_photos: int = 4, use_places: bool = False) -> list[dict]:
     """장면 계획 → 실제 자료. 장면마다 {kind, file, shots, credit, label, emoji_file, big, sub, items}.
     shots: 그 장면에 번갈아 보여 줄 사진들(최대 PER_SCENE장, 첫 장 = file).
     사진을 못 구한 장면은 emoji로 바꾼다. emoji 그림도 없으면 글자(이모지 문자)로 보여 준다."""
@@ -194,21 +194,26 @@ def resolve(plan: dict, people: list[dict], work: Path, vet_people=None, vet_top
         shots = [_shot(found[j].path, found[j].credit(), "", found[j].title, found[j].page) for j in dict.fromkeys(pick)]
         scenes[i].update(shots[0], shots=shots)
     # 자료 사진: 장면마다 후보 3장 → 한 번에 검수 → 장면별 첫 통과분
-    cands, owner = [], []
+    # use_places: 장면에 실제 이름(place)이 있으면 바로 그 장소·사물의 사진을 먼저 놓는다 (places.py)
+    cands, owner, wants_txt = [], [], []
     for i, s in enumerate(scenes):
         if s["kind"] != "photo" or not s.get("query_en"):
             if s["kind"] == "photo":
                 s["kind"] = "emoji"
             continue
-        for k, it in enumerate(topic_candidates(s["query_en"])):
+        real = [dict(it, place=s["place"]) for it in places.candidates(s["place"], bool(plan.get("abroad")))] \
+            if use_places and s.get("place") else []
+        for k, it in enumerate(real + topic_candidates(s["query_en"])):
             path = work / f"t{i}_{k}.jpg"
             if media._download(it["thumb"], path):
                 cands.append((path, it))
                 owner.append(i)
+                wants_txt.append(f"실제 '{it['place']}'의 모습, 파일 제목: {it['title']}" if it.get("place")
+                                 else s["query_en"])
     ok = set(range(len(cands)))
     if cands and vet_topic:
         try:
-            ok = vet_topic([p for p, _ in cands], [scenes[o]["query_en"] for o in owner])
+            ok = vet_topic([p for p, _ in cands], wants_txt)
         except Exception as e:
             print(f"  자료 사진 검수 실패 → 사진 없이: {e}")
             ok = set()
@@ -219,6 +224,9 @@ def resolve(plan: dict, people: list[dict], work: Path, vet_people=None, vet_top
         if picks:
             shots = [_shot(p, f"{it['artist']} · {it['license']} · {it['source']}".strip(" ·"), "자료 사진",
                            it["title"], it["page"]) for p, it in picks]
+            for sh, (_, it) in zip(shots, picks):
+                if it.get("place"):
+                    sh["label"] = f"{it['place']} · 자료 사진"
             s.update(shots[0], shots=shots)
         else:
             s["kind"] = "emoji"
