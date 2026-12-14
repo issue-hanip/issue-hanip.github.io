@@ -76,6 +76,14 @@ def _clean(html: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", html or "")).strip()[:60]
 
 
+def _artist(html: str) -> str:
+    """화면·설명에 적을 저작자. 안내 문장으로 적힌 파일은 이름만 남긴다
+    (12-15: 'This file comes from LG Electronics's official Flickr. This …'가 숏츠 화면에 그대로 나옴)."""
+    text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", html or "")).strip()
+    m = re.match(r"This (?:file|image|photo) (?:comes|is|was taken) from (?:the )?(.+?)(?:\. |\.?$)", text, re.I)
+    return (m.group(1) if m else text)[:60].strip()
+
+
 def _date(v: str) -> str:
     """'2019-10-25 …'처럼 숫자로 시작하는 날짜만. 글자 날짜('2019년 …', 'circa 1910')는 빈 값
     (12-13: 한글 날짜가 정렬에서 오류를 내 그 편의 인물 사진이 모두 빠지던 문제)."""
@@ -118,7 +126,7 @@ def search(names: list[str], kind: str = "bitmap", limit: int = 30) -> list[dict
             cats = [c.get("title", "") for c in p.get("categories") or []]
             out.append({"title": title, "license": lic, "rank": rank,
                         "categorized": any(name_in_title(c, names) for c in cats),
-                        "artist": _clean((m.get("Artist") or {}).get("value", "")),
+                        "artist": _artist((m.get("Artist") or {}).get("value", "")),
                         "date": _date((m.get("DateTimeOriginal") or {}).get("value", "")),
                         "url": ii.get("url"), "thumb": ii.get("thumburl") or ii.get("url"),
                         "page": ii.get("descriptionurl") or "", "duration": dur,

@@ -409,9 +409,6 @@ class T(unittest.TestCase):
         self.assertEqual(starts, sorted(starts))
         self.assertAlmostEqual(starts[4], 2.4)
 
-if __name__ == "__main__":
-    unittest.main()
-
     def test_number_scene_does_not_count_dates(self):
         """12-11: 날짜 '11일'이 0부터 세어 올라가며 '7일'이 잠깐 보임 → 날짜·순위·연도는 세지 않는다."""
         from pipeline.motion import _counts_up, _parse_number
@@ -419,3 +416,15 @@ if __name__ == "__main__":
                           ("5100만원", True), ("4800원", True), ("1,500만원", True), ("25%", True), ("320만", True)]:
             _pre, val, suf, _d, _c = _parse_number(big)
             self.assertEqual(_counts_up(suf, val), want, big)
+
+    def test_artist_notice_sentence_is_shortened(self):
+        """12-15: 저작자 칸의 안내 문장이 숏츠 화면에 그대로 나오던 문제."""
+        from pipeline import media
+        self.assertEqual(media._artist("This file comes from <a>LG Electronics's official Flickr</a>. This account is"),
+                         "LG Electronics's official Flickr")
+        self.assertEqual(media._artist("<a>Martin Kraft</a>"), "Martin Kraft")
+        self.assertEqual(media._artist(""), "")
+
+
+if __name__ == "__main__":
+    unittest.main()

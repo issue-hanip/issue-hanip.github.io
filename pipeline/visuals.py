@@ -40,7 +40,7 @@ def commons_topic(query: str, limit: int = 20) -> list[dict]:
             continue
         if ii.get("width", 0) < 800 or ii.get("height", 0) < 600:
             continue
-        out.append({"title": title, "license": lic, "artist": media._clean((m.get("Artist") or {}).get("value", "")),
+        out.append({"title": title, "license": lic, "artist": media._artist((m.get("Artist") or {}).get("value", "")),
                     "thumb": ii.get("thumburl") or ii.get("url"), "page": ii.get("descriptionurl", ""),
                     "source": "Wikimedia Commons"})
     return out
@@ -168,6 +168,7 @@ def resolve(plan: dict, people: list[dict], work: Path, vet_people=None, vet_top
     사진을 못 구한 장면은 emoji로 바꾼다. emoji 그림도 없으면 글자(이모지 문자)로 보여 준다."""
     work.mkdir(parents=True, exist_ok=True)
     scenes = [dict(s) for s in plan["scenes"]]
+    print("  장면 계획: " + ", ".join(f"{s.get('scene')}={s['kind']}" for s in scenes))
     # 인물 사진
     # 장면마다 그 장면 대본이 말하는 인물(who)의 사진만 넣는다. 다른 인물 사진으로 채우지 않는다.
     person_idx = [i for i, s in enumerate(scenes) if s["kind"] == "person"]
@@ -187,6 +188,7 @@ def resolve(plan: dict, people: list[dict], work: Path, vet_people=None, vet_top
         mine = [j for j, m in enumerate(found) if pp is not None and m.person == key]
         fresh = [j for j in mine if j not in used]
         if not fresh:
+            print(f"  사진 대신 이모지 [{scenes[i].get('scene')}]: 인물 '{scenes[i].get('who')}' 남은 사진 없음 (찾은 {len(mine)}장)")
             scenes[i]["kind"] = "emoji"
             continue
         pick = (fresh + [j for j in mine if j not in fresh])[:PER_SCENE]
@@ -229,6 +231,7 @@ def resolve(plan: dict, people: list[dict], work: Path, vet_people=None, vet_top
                     sh["label"] = f"{it['place']} · 자료 사진"
             s.update(shots[0], shots=shots)
         else:
+            print(f"  사진 대신 이모지 [{s.get('scene')}]: '{s.get('query_en')}' 후보 {owner.count(i)}장, 검수 통과 0장")
             s["kind"] = "emoji"
     # 이모지 그림 (모든 장면에 받아 둔다: 숫자·목록 장면에도 작게 쓴다)
     for s in scenes:
