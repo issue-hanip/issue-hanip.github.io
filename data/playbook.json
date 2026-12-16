@@ -3,49 +3,49 @@
   "theme": {
    "tabloid": 0.99,
    "neon": 1.05,
-   "paper": 0.89,
+   "paper": 0.84,
    "mint": 1.02
   },
   "layout": {
    "motion": 0.98,
-   "frame": 1.2
+   "frame": 1.21
   }
  },
  "stats": {
   "theme": {
    "tabloid": {
-    "n": 20,
+    "n": 21,
     "median": 0.99
    },
    "paper": {
-    "n": 16,
-    "median": 0.87
+    "n": 17,
+    "median": 0.81
    },
    "neon": {
     "n": 15,
-    "median": 1.05
+    "median": 1.06
    },
    "mint": {
-    "n": 25,
+    "n": 26,
     "median": 1.02
    }
   },
   "category": {
    "연예": {
-    "n": 49,
-    "median": 1.05
+    "n": 50,
+    "median": 1.06
    },
    "사회": {
-    "n": 11,
-    "median": 0.72
+    "n": 12,
+    "median": 0.62
    },
    "꿀팁": {
     "n": 5,
     "median": 0.1
    },
    "화제": {
-    "n": 4,
-    "median": 0.74
+    "n": 5,
+    "median": 0.51
    },
    "트렌드": {
     "n": 7,
@@ -55,10 +55,10 @@
   "layout": {
    "frame": {
     "n": 16,
-    "median": 1.24
+    "median": 1.25
    },
    "motion": {
-    "n": 60,
+    "n": 63,
     "median": 0.98
    }
   },
@@ -68,7 +68,7 @@
     "median": 0.92
    },
    "photo": {
-    "n": 54,
+    "n": 57,
     "median": 1.01
    }
   }
@@ -399,7 +399,21 @@
     "motion": 0.98,
     "frame": 1.2
    }
+  },
+  {
+   "at": "2026-12-16",
+   "scored": 79,
+   "theme": {
+    "tabloid": 0.99,
+    "neon": 1.05,
+    "paper": 0.84,
+    "mint": 1.02
+   },
+   "layout": {
+    "motion": 0.98,
+    "frame": 1.21
+   }
   }
  ],
- "updated_at": "2026-12-14T18:28:11+00:00"
+ "updated_at": "2026-12-16T08:01:56+00:00"
 }
