@@ -3,7 +3,7 @@
   "theme": {
    "tabloid": 0.99,
    "neon": 1.05,
-   "paper": 0.84,
+   "paper": 0.89,
    "mint": 1.02
   },
   "layout": {
@@ -14,12 +14,12 @@
  "stats": {
   "theme": {
    "tabloid": {
-    "n": 21,
+    "n": 22,
     "median": 0.99
    },
    "paper": {
-    "n": 17,
-    "median": 0.81
+    "n": 18,
+    "median": 0.87
    },
    "neon": {
     "n": 15,
@@ -32,7 +32,7 @@
   },
   "category": {
    "연예": {
-    "n": 50,
+    "n": 52,
     "median": 1.06
    },
    "사회": {
@@ -58,7 +58,7 @@
     "median": 1.25
    },
    "motion": {
-    "n": 63,
+    "n": 65,
     "median": 0.98
    }
   },
@@ -68,7 +68,7 @@
     "median": 0.92
    },
    "photo": {
-    "n": 57,
+    "n": 59,
     "median": 1.01
    }
   }
@@ -413,7 +413,21 @@
     "motion": 0.98,
     "frame": 1.21
    }
+  },
+  {
+   "at": "2026-12-16",
+   "scored": 81,
+   "theme": {
+    "tabloid": 0.99,
+    "neon": 1.05,
+    "paper": 0.89,
+    "mint": 1.02
+   },
+   "layout": {
+    "motion": 0.98,
+    "frame": 1.21
+   }
   }
  ],
- "updated_at": "2026-12-16T08:01:56+00:00"
+ "updated_at": "2026-12-16T23:26:47+00:00"
 }
