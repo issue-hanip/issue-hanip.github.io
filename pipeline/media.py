@@ -81,6 +81,10 @@ def _artist(html: str) -> str:
     (12-15: 'This file comes from LG Electronics's official Flickr. This …'가 숏츠 화면에 그대로 나옴)."""
     text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", html or "")).strip()
     m = re.match(r"This (?:file|image|photo) (?:comes|is|was taken) from (?:the )?(.+?)(?:\. |\.?$)", text, re.I)
+    if m:
+        return m.group(1)[:60].strip()
+    # 12-23: 'BruceBlaus. When using this image in external sources it can …' → 이름 뒤 안내 문장은 뺀다
+    m = re.match(r"(.{3,}?)\. (?:When|Please|If|You|For|Use|Credit|Attribution|Permission)\b", text)
     return (m.group(1) if m else text)[:60].strip()
 
 

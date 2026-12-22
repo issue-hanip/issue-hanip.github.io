@@ -434,6 +434,9 @@ class T(unittest.TestCase):
         self.assertEqual(media._artist("This file comes from <a>LG Electronics's official Flickr</a>. This account is"),
                          "LG Electronics's official Flickr")
         self.assertEqual(media._artist("<a>Martin Kraft</a>"), "Martin Kraft")
+        self.assertEqual(media._artist("BruceBlaus. When using this image in external sources it can be cited as"),
+                         "BruceBlaus")
+        self.assertEqual(media._artist("J. R. Smith"), "J. R. Smith")
         self.assertEqual(media._artist(""), "")
 
 
