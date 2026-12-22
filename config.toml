@@ -56,7 +56,7 @@ max_narration_chars = 95
 media = true          # Wikimedia Commons 인물 사진·영상 (재사용 허락된 것만)
 max_photos = 4
 max_clips = 1
-place_photos = false  # 실제 장소·기관 이름으로 그 사진을 찾기 (places.py, 12-13 연구). 12-20 공개 시각 실험 다음 칸, 12-23 이후 pilot 1편 확인 뒤 켜서 실험
+place_photos = true  # 실제 장소·기관 이름으로 그 사진을 찾기 (places.py, 12-13 연구). 12-23 pilot(스시자로 편: 대마도 사진·이름표 정상) 뒤 켜서 실험 시작(IMPROVE.md "정확한 장소 사진", 12-30 판단). 되돌리면 false
 
 [youtube]
 upload = true                 # YT_* 비밀값이 있을 때만 실제 업로드
