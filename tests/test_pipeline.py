@@ -64,6 +64,17 @@ class T(unittest.TestCase):
         self.assertTrue(media.name_in_title("File:20250310 Cha Eunwoo 차은우 01.jpg", ["Cha Eun-woo", "차은우"]))
         self.assertFalse(media.name_in_title("File:Seoul street.jpg", ["Cha Eun-woo", "차은우"]))
 
+    def test_plan_visuals_places_schema(self):
+        """장소 사진을 켜면 장면 계획 스키마에 place 칸이 붙는다 (12-23 pilot에서 copy 미import로 실패)."""
+        from pipeline import write
+        w = write.ClaudeWriter.__new__(write.ClaudeWriter)
+        seen = {}
+        w._call = lambda system, user, schema, effort, **kw: seen.setdefault("schema", schema) and {}
+        w.plan_visuals({"title": "t"}, has_people=False, places=True)
+        item = seen["schema"]["properties"]["scenes"]["items"]
+        self.assertIn("place", item["required"])
+        self.assertNotIn("place", write.VISUAL_SCHEMA["properties"]["scenes"]["items"]["required"])
+
     def test_places_choose(self):
         """실제 장소 사진: 나라가 맞고 이름이 같은 항목만, 동명이지는 쓰지 않는다 (12-13)."""
         from pipeline import media, places

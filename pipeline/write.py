@@ -5,6 +5,7 @@
 - 사생활(연애·가족·건강)의 추측, 범죄 혐의자 일반인 실명, 미성년자, 피해자 신상은 다루지 않음
 - 기사 문장을 옮기지 않고 요약, 인용은 짧게(한 문장 이내)
 """
+import copy
 import json
 import os
 import shutil
