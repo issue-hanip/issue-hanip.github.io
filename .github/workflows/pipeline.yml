@@ -3,6 +3,7 @@ name: daily-pipeline
 on:
   schedule:
     - cron: "10 17 * * *"  # 매일 02:10 KST (구독 사용량이 큰 작업은 새벽 1~3시, 실거래가 채널 01:00와 겹치지 않게)
+    - cron: "40 20 * * *"  # 05:40 KST 예비 예약: 12-16부터 02:10 예약이 3~15시간 늦게 시작해서 둠. 먼저 시작한 쪽만 돌고 나머지는 gate가 건너뜀
   workflow_dispatch:         # Actions 탭에서 수동 실행 (발행 수를 줄여 시험할 수 있음)
     inputs:
       max_stories:
@@ -28,9 +29,36 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  gate:
+    # 같은 날(KST) 두 번 발행 막기: 예약이 두 개라 둘 다 돌면 글·숏츠가 두 번 나감.
+    # 예약 실행일 때 오늘 이미 'data: daily update' 커밋이 있으면 건너뜀 (수동 실행은 항상 돎)
+    runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.g.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
+      - id: g
+        run: |
+          # 대기 중에 끝난 앞 실행의 커밋이 보이도록 main 최신을 다시 받음
+          git fetch -q --depth=50 origin main || true
+          last=$(git log -1 --grep='^data: daily update' --format=%ct FETCH_HEAD 2>/dev/null || git log -1 --grep='^data: daily update' --format=%ct)
+          today=$(TZ=Asia/Seoul date +%F)
+          lastday=""
+          [ -n "$last" ] && lastday=$(TZ=Asia/Seoul date -d "@$last" +%F)
+          skip=false
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$lastday" = "$today" ]; then
+            skip=true
+            echo "### 오늘($today KST) 이미 실행됨 → 건너뜀" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "last=$lastday today=$today skip=$skip"
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
+
   run:
+    needs: gate
     # 킬 스위치: 저장소 Settings > Variables 에서 PIPELINE_ENABLED=false 로 두면 전체 중단
-    if: vars.PIPELINE_ENABLED != 'false'
+    if: vars.PIPELINE_ENABLED != 'false' && needs.gate.outputs.skip != 'true'
     runs-on: ubuntu-latest
     outputs:
       pipeline_status: ${{ steps.pipeline.outputs.status }}
@@ -85,7 +113,9 @@ jobs:
           git config user.email "pipeline-bot@users.noreply.github.com"
           git add data/pipeline.db data/last_run.json
           [ -f data/playbook.json ] && git add data/playbook.json
-          git diff --cached --quiet || git commit -m "data: daily update $(date -u +%F)"
+          # all 이 아닌 수동 실행은 다른 메시지로 (gate 는 'daily update' 만 오늘 실행으로 셈)
+          if [ "${{ inputs.command || 'all' }}" = "all" ]; then msg="data: daily update"; else msg="data: manual ${{ inputs.command }}"; fi
+          git diff --cached --quiet || git commit -m "$msg $(date -u +%F)"
           # 실행 중 다른 커밋이 올라왔어도 데이터가 사라지지 않도록 재시도
           for i in 1 2 3; do
             git pull --rebase -X theirs origin main && git push && break

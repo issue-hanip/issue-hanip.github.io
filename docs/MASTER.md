@@ -27,6 +27,8 @@
 ## 3. 전체 구조
 ```
 매일 02:10 KST  GitHub Actions (daily-pipeline) — 실거래가 채널 01:00 실행과 겹치지 않게
+  예비 05:40 KST — 02:10 예약이 늦게 시작해도 아침에 돌도록(12-23). gate 작업이 오늘(KST) 'data: daily update' 커밋이 있으면 예약 실행을 건너뜀
+  gate      : 같은 날 두 번 발행 막기 (수동 실행은 항상 돎, all 이 아닌 수동 실행은 'data: manual …' 커밋)
   run       : 테스트 → 뉴스 RSS 수집(Google 뉴스 연예 11·종합 4·국내 4·트렌드 4·꿀팁 2건) → Claude가 이슈 선정(위험 이슈 제외)
               → 이슈마다 Claude가 WebSearch/WebFetch로 원문 2~4개 확인 후 글+숏츠 대본 작성
               → 규칙 검사(qa.py) → Claude 독립 검수(원문 대조, 명예훼손·사생활 위험) → 반려 시 1회 재작성
