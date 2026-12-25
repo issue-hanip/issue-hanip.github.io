@@ -46,12 +46,14 @@ def make(conn, cfg, slug: str, writer, report: dict) -> None:
     people = sh.get("people") or []
     plan = writer.plan_visuals({"category": story["category"], "title": story["title"], "shorts": sh,
                                 "body_md": story["body_md"][:2500]}, bool(people),
-                               places=bool(s.get("place_photos")))
+                               places=bool(s.get("place_photos")), photo_first=bool(s.get("photo_first")))
     by = {p["scene"]: p for p in plan["scenes"]}
     plan = {"scenes": [by.get(k) or {"scene": k, "kind": "emoji", "query_en": "", "emoji": "✨", "big": "",
                                      "sub": "", "items": []} for k in SCENES],
             "abroad": bool(plan.get("abroad"))}
     vet_people = getattr(writer, "vet_photos", None)
+    if s.get("photo_first"):
+        visuals.open_with_person(plan, sh)
     vt = getattr(writer, "vet_topic_photos", None)
     foreign = bool(plan.get("abroad"))   # 외국에서 일어난 이슈면 외국 풍경 자료 사진 허용
     scenes = visuals.resolve(plan, people, work / "vis", vet_people=vet_people,
@@ -79,10 +81,13 @@ def main():
     ap.add_argument("slugs", nargs="+")
     ap.add_argument("--fake-writer", action="store_true")
     ap.add_argument("--band", default="", help="시범용 두 줄 제목: 첫 줄|둘째 줄 (모든 slug에 적용)")
+    ap.add_argument("--photo-first", action="store_true", help="첫 화면 사진 실험을 켜고 만들기 (config photo_first)")
     a = ap.parse_args()
     global BAND
     BAND = a.band
     cfg = load_config()
+    if a.photo_first:
+        cfg["shorts"]["photo_first"] = True
     conn = db.connect()
     writer = _writer(cfg, a.fake_writer)
     OUT.mkdir(parents=True, exist_ok=True)

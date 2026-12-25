@@ -154,6 +154,25 @@ def match_person(who: str, people: list[dict]) -> dict | None:
     return None
 
 
+def open_with_person(plan: dict, sh: dict) -> bool:
+    """첫 장면(hook) 대본이 인물을 직접 말하면 그 인물 사진으로 시작하게 바꾼다 (config [shorts] photo_first).
+    대본에 나온 인물이 없으면 그대로 둔다. 사진을 못 구하면 resolve가 원래 계획(fallback)으로 되돌린다."""
+    hook = next((s for s in plan["scenes"] if s.get("scene") == "hook"), None)
+    if not hook or hook["kind"] == "person":
+        return False
+    text = sh["scenes"]["hook"]["narration"].replace(" ", "")
+    hits = []
+    for pp in sh.get("people") or []:
+        name = (pp.get("name_ko") or "").replace(" ", "")
+        if len(name) >= 2 and name in text:      # 한 글자 이름은 다른 낱말 속 글자와 헷갈린다
+            hits.append((text.index(name), name, pp["name_ko"]))
+    if not hits:
+        return False
+    hook["fallback"] = hook["kind"]
+    hook["kind"], hook["who"] = "person", min(hits)[2]
+    return True
+
+
 PER_SCENE = 2   # 12-03 벤치마킹: 화면이 계속 바뀌게 사진 장면마다 사진 2장을 번갈아 (장면 5~8초 → 3~4초마다 바뀜)
 
 
@@ -189,7 +208,7 @@ def resolve(plan: dict, people: list[dict], work: Path, vet_people=None, vet_top
         fresh = [j for j in mine if j not in used]
         if not fresh:
             print(f"  사진 대신 이모지 [{scenes[i].get('scene')}]: 인물 '{scenes[i].get('who')}' 남은 사진 없음 (찾은 {len(mine)}장)")
-            scenes[i]["kind"] = "emoji"
+            scenes[i]["kind"] = scenes[i].get("fallback") or "emoji"
             continue
         pick = (fresh + [j for j in mine if j not in fresh])[:PER_SCENE]
         used.update(pick)

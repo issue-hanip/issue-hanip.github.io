@@ -11,6 +11,10 @@ on:
         description: "Claude 대신 가짜 장면 계획 (true/false)"
         required: false
         default: "false"
+      photo_first:
+        description: "첫 화면 사진 실험을 켜고 만들기 (true/false)"
+        required: false
+        default: "false"
       band:
         description: "시범용 두 줄 제목 '첫 줄|둘째 줄' (비우면 원고 그대로)"
         required: false
@@ -45,6 +49,7 @@ jobs:
         run: |
           ARGS="${{ inputs.slugs }}"
           if [ "${{ inputs.fake_writer }}" = "true" ]; then ARGS="$ARGS --fake-writer"; fi
+          if [ "${{ inputs.photo_first }}" = "true" ]; then ARGS="$ARGS --photo-first"; fi
           python -m pipeline.pilot $ARGS --band "$PILOT_BAND"
       - uses: actions/upload-artifact@v4
         if: always()

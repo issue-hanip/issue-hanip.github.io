@@ -117,6 +117,28 @@ class T(unittest.TestCase):
         self.assertEqual([s["label"] for s in off[0]["shots"]], ["자료 사진"])
         self.assertEqual([s["label"] for s in on[0]["shots"]], ["한라산 · 자료 사진", "자료 사진"])
 
+    def test_open_with_person(self):
+        """첫 대본이 말하는 인물로만 시작하고, 사진이 없으면 원래 계획으로 돌아간다 (12-25)."""
+        from unittest import mock
+        from pipeline import media, visuals
+        def plan():
+            return {"abroad": False, "scenes": [{"scene": "hook", "kind": "number", "who": "", "query_en": "", "emoji": "",
+                                                 "big": "3", "sub": "", "items": []}]}
+        def sh(text):
+            return {"scenes": {"hook": {"narration": text}},
+                    "people": [{"name_ko": "김광규", "name_en": "", "aliases": []},
+                               {"name_ko": "이서진", "name_en": "", "aliases": []},
+                               {"name_ko": "진", "name_en": "", "aliases": []}]}
+        p = plan()
+        self.assertTrue(visuals.open_with_person(p, sh("이서진과 김광규가 늦었습니다")))
+        self.assertEqual((p["scenes"][0]["kind"], p["scenes"][0]["who"]), ("person", "이서진"))
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(media, "gather", return_value=[]):
+            out = visuals.resolve(p, sh("")["people"], Path(d))
+        self.assertEqual(out[0]["kind"], "number")
+        q = plan()
+        self.assertFalse(visuals.open_with_person(q, sh("사진 한 장이 화제입니다")))
+        self.assertEqual(q["scenes"][0]["kind"], "number")
+
     def test_media_date_text(self):
         """글자로 적힌 촬영일이 있어도 사진 검색·정렬이 멈추지 않는다 (12-13)."""
         from unittest import mock
