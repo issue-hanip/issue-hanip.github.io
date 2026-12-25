@@ -353,13 +353,16 @@ class ClaudeWriter:
         user = ("숏츠 대본과 글(JSON):\n" + json.dumps(story, ensure_ascii=False, indent=1)
                 + f"\n\n인물 사진 사용 가능: {'예' if has_people else '아니오 (person 쓰지 말 것)'}")
         system = VISUAL_SYSTEM + (FIRST_RULES if photo_first else "")
-        if not places:
-            return self._call(system, user, VISUAL_SCHEMA, "low")
         schema = copy.deepcopy(VISUAL_SCHEMA)
         item = schema["properties"]["scenes"]["items"]
-        item["properties"]["place"] = {"type": "string"}
-        item["required"].append("place")
-        return self._call(system + PLACE_RULES, user, schema, "low")
+        if photo_first:
+            schema["properties"]["hook_alt_en"] = {"type": "array", "maxItems": 3, "items": {"type": "string"}}
+            schema["required"].append("hook_alt_en")
+        if places:
+            system += PLACE_RULES
+            item["properties"]["place"] = {"type": "string"}
+            item["required"].append("place")
+        return self._call(system, user, schema, "low")
 
 
 VISUAL_SCHEMA = {
@@ -411,6 +414,9 @@ FIRST_RULES = """
 추가 규칙 (첫 장면 hook):
 - hook은 넘길지 말지 정해지는 화면이므로 사진으로 시작한다. hook 대본이 shorts.people의 인물을 직접 말하고 인물 사진 사용이
   가능하면 person(who에 그 인물), 아니면 photo로 하고 query_en에 hook 대본의 핵심 사물·장소를 한눈에 보여 줄 검색어를 적는다.
+- hook_alt_en: hook의 query_en으로 사진이 안 나올 때 쓸 예비 검색어 2~3개. 영어 1~2단어의 흔한 사물 이름으로 짧게, 서로 다르게
+  (예: query_en "delivery motorcycle Seoul apartment" → "delivery motorcycle", "motor scooter" / "weight loss injection pen" →
+  "insulin pen", "syringe"). hook 대본에 나온 것만, 사람·회사·상표 이름 금지. hook이 person이어도 채운다.
 - hook에 emoji는 알맞은 사진 검색어가 전혀 없을 때만 쓴다. 위의 사진 안전 규칙(대본과 다른 인물·자극적 장면 금지)은 그대로 지킨다.
 """
 

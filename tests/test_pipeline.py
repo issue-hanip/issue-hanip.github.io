@@ -139,6 +139,22 @@ class T(unittest.TestCase):
         self.assertFalse(visuals.open_with_person(q, sh("사진 한 장이 화제입니다")))
         self.assertEqual(q["scenes"][0]["kind"], "number")
 
+    def test_hook_alt_queries(self):
+        """첫 화면 검색 결과가 0장이면 예비 검색어로 찾고, 검수에는 그 검색어를 넘긴다 (12-25 pilot)."""
+        from unittest import mock
+        from pipeline import media, visuals
+        item = {"title": "File:a.jpg", "license": "CC0", "artist": "x", "thumb": "u", "page": "p", "source": "s"}
+        sc = {"kind": "photo", "who": "", "query_en": "too long query", "emoji": "", "big": "", "sub": "", "items": []}
+        plan = {"abroad": False, "hook_alt_en": ["insulin pen"],
+                "scenes": [dict(sc, scene="hook"), dict(sc, scene="what")]}
+        wants = []
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(visuals, "topic_candidates", side_effect=lambda q: [item] if q == "insulin pen" else []), \
+                mock.patch.object(media, "_download", return_value=True):
+            out = visuals.resolve(plan, [], Path(d), vet_topic=lambda p, w: wants.extend(w) or {0})
+        self.assertEqual([s["kind"] for s in out], ["photo", "emoji"])
+        self.assertEqual(wants, ["insulin pen"])
+
     def test_media_date_text(self):
         """글자로 적힌 촬영일이 있어도 사진 검색·정렬이 멈추지 않는다 (12-13)."""
         from unittest import mock

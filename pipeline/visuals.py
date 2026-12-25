@@ -224,13 +224,18 @@ def resolve(plan: dict, people: list[dict], work: Path, vet_people=None, vet_top
             continue
         real = [dict(it, place=s["place"]) for it in places.candidates(s["place"], bool(plan.get("abroad")))] \
             if use_places and s.get("place") else []
-        for k, it in enumerate(real + topic_candidates(s["query_en"])):
+        topic = [dict(it, want=s["query_en"]) for it in topic_candidates(s["query_en"])]
+        # 첫 화면은 예비 검색어(hook_alt_en)로도 찾는다: 긴 검색어는 결과가 0장인 일이 잦다 (12-25 pilot)
+        for q in (plan.get("hook_alt_en") or [])[:3] if s.get("scene") == "hook" else []:
+            seen = {x["thumb"] for x in topic}
+            topic += [dict(it, want=q) for it in topic_candidates(q) if it["thumb"] not in seen]
+        for k, it in enumerate(real + topic[:12]):
             path = work / f"t{i}_{k}.jpg"
             if media._download(it["thumb"], path):
                 cands.append((path, it))
                 owner.append(i)
                 wants_txt.append(f"실제 '{it['place']}'의 모습, 파일 제목: {it['title']}" if it.get("place")
-                                 else s["query_en"])
+                                 else it["want"])
     ok = set(range(len(cands)))
     if cands and vet_topic:
         try:

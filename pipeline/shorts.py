@@ -132,7 +132,7 @@ def _motion(story, sh, parts, th, site, work, out, writer, vet, s) -> tuple[dict
     by = {p["scene"]: p for p in plan.get("scenes", [])}
     plan = {"scenes": [by.get(k) or {"scene": k, "kind": "emoji", "query_en": "", "emoji": "✨", "big": "",
                                      "sub": "", "items": []} for k in SCENES],
-            "abroad": bool(plan.get("abroad"))}
+            "abroad": bool(plan.get("abroad")), "hook_alt_en": plan.get("hook_alt_en") or []}
     if not s.get("media", True):        # 사진 검수를 못 하면 사진 없이 (이모지·숫자·목록)
         for x in plan["scenes"]:
             if x["kind"] in ("person", "photo"):

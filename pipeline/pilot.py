@@ -50,7 +50,7 @@ def make(conn, cfg, slug: str, writer, report: dict) -> None:
     by = {p["scene"]: p for p in plan["scenes"]}
     plan = {"scenes": [by.get(k) or {"scene": k, "kind": "emoji", "query_en": "", "emoji": "✨", "big": "",
                                      "sub": "", "items": []} for k in SCENES],
-            "abroad": bool(plan.get("abroad"))}
+            "abroad": bool(plan.get("abroad")), "hook_alt_en": plan.get("hook_alt_en") or []}
     vet_people = getattr(writer, "vet_photos", None)
     if s.get("photo_first"):
         visuals.open_with_person(plan, sh)
