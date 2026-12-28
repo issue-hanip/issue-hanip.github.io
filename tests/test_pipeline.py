@@ -408,6 +408,15 @@ class T(unittest.TestCase):
         self.assertEqual(publish_slot(slots, 0, late), "2026-12-03T22:30:00Z")
         self.assertIsNone(publish_slot([], 0, now))
 
+    def test_namesake_conflict(self):
+        from pipeline.media import namesake_conflict
+        names = ["Kim Young-chul", "김영철", "Kim Young-chul (comedian)", "Kim Yeong-cheol"]
+        self.assertTrue(namesake_conflict(["Category:Kim Young-chul (actor) in 2013", "Category:Iris 2"], names))
+        self.assertFalse(namesake_conflict(["Category:Kim Young-chul (comedian)"], names))
+        self.assertFalse(namesake_conflict(["Category:Kim Young-chul"], names))
+        self.assertFalse(namesake_conflict(["Category:Iris 2 press conference"], names))
+        self.assertTrue(namesake_conflict(["Category:Kim Young-chul (actor)"], ["Kim Young-chul", "김영철"]))
+
     def test_name_in_title_word_boundary(self):
         from pipeline.media import name_in_title
         self.assertFalse(name_in_title("File:07052026 Kim Min-seok 2.jpg", ["Kim Min", "김민"]))

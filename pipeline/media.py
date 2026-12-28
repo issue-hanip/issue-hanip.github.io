@@ -72,6 +72,26 @@ def name_in_title(title: str, names: list[str]) -> bool:
     return False
 
 
+def _qualifiers(names: list[str]) -> set[str]:
+    """이름 표기에 붙은 괄호 속 직업 등 ('Kim Young-chul (comedian)' → {'comedian'})."""
+    return {"".join(_tokens(q)) for n in names for q in re.findall(r"\(([^)]+)\)", n or "")}
+
+
+def namesake_conflict(cats: list[str], names: list[str]) -> bool:
+    """이름이 맞는 Commons 인물 분류가 모두 다른 괄호 구분('… (actor)')을 달고 있으면 동명이인 사진.
+    12-29: 방송인 김영철 숏츠에 'Kim Young-chul (actor)' 분류의 원로 배우 사진이 들어감."""
+    plain = [re.sub(r"\s*\([^)]*\)", "", n or "").strip() for n in names]
+    mine = _qualifiers(names)
+    hits = [c for c in cats if name_in_title(c, plain)]
+    if not hits:
+        return False
+    for c in hits:
+        qs = {"".join(_tokens(q)) for q in re.findall(r"\(([^)]+)\)", c)}
+        if not qs or qs & mine:
+            return False
+    return True
+
+
 def _clean(html: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", html or "")).strip()[:60]
 
@@ -128,6 +148,8 @@ def search(names: list[str], kind: str = "bitmap", limit: int = 30) -> list[dict
             if kind == "video" and not (8 <= dur <= 900):
                 continue
             cats = [c.get("title", "") for c in p.get("categories") or []]
+            if namesake_conflict(cats, names):
+                continue
             out.append({"title": title, "license": lic, "rank": rank,
                         "categorized": any(name_in_title(c, names) for c in cats),
                         "artist": _artist((m.get("Artist") or {}).get("value", "")),
