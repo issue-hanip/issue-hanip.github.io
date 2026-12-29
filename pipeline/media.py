@@ -92,9 +92,16 @@ def namesake_conflict(cats: list[str], names: list[str]) -> bool:
     return True
 
 
-def other_person_only(cats: list[str], names: list[str]) -> bool:
-    """Commons '인물 in 연도' 분류가 있는데 그중 어느 것도 이 인물이 아니면 다른 사람 사진.
-    12-30: 리사 숏츠에 제목이 '제니&리사 포커스'인 파일이 붙었는데 분류는 'Jennie Kim in 2019'·'Rosé Park in 2019'였음."""
+MULTI_PERSON = re.compile(r"[&＆+,·]|\b(?:and|with)\b", re.I)
+
+
+def other_person_only(cats: list[str], names: list[str], title: str = "") -> bool:
+    """제목에 여러 사람이 함께 적힌 파일('제니&리사')인데, Commons '인물 in 연도' 분류 중
+    어느 것도 이 인물이 아니면 다른 사람이 찍힌 장면으로 본다.
+    12-30: 리사 숏츠에 '제니&리사 포커스' 파일이 붙었는데 분류는 'Jennie Kim in 2019'·'Rosé Park in 2019'였음.
+    한 사람 파일은 분류 표기가 달라도('Jen-Hsun Huang in 2026' ↔ Jensen Huang) 그대로 둔다."""
+    if title and not MULTI_PERSON.search(re.sub(r"\([^)]*\)", "", title)):
+        return False
     plain = [re.sub(r"\s*\([^)]*\)", "", n or "").strip() for n in names]
     dated = [c for c in cats if re.search(r" in \d{4}$", c)]
     if not dated:
@@ -158,7 +165,7 @@ def search(names: list[str], kind: str = "bitmap", limit: int = 30) -> list[dict
             if kind == "video" and not (8 <= dur <= 900):
                 continue
             cats = [c.get("title", "") for c in p.get("categories") or []]
-            if namesake_conflict(cats, names) or other_person_only(cats, names):
+            if namesake_conflict(cats, names) or other_person_only(cats, names, title):
                 continue
             out.append({"title": title, "license": lic, "rank": rank,
                         "categorized": any(name_in_title(c, names) for c in cats),

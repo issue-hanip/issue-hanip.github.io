@@ -425,6 +425,11 @@ class T(unittest.TestCase):
         self.assertFalse(other_person_only(["Category:Lalisa Manobal in 2019", "Category:Jennie Kim in 2019"], names))
         self.assertFalse(other_person_only(["Category:Lisa (rapper) in 2023"], names))
         self.assertFalse(other_person_only(["Category:Golden Disc Awards 2019"], names))
+        both = "File:190105 블랙핑크(BLACKPINK) 제니&리사 포커스 33회 골든디스크 시상식 레드카펫 4K영상 (1).png"
+        self.assertTrue(other_person_only(["Category:Jennie Kim in 2019"], names, both))
+        # 한 사람 파일은 분류 표기가 달라도 그대로 (Jen-Hsun Huang ↔ Jensen Huang)
+        self.assertFalse(other_person_only(["Category:Jen-Hsun Huang in 2026"], ["Jensen Huang", "젠슨 황"],
+                                           "File:Jensen huang stanford 2026-04-30 009.jpg"))
 
     def test_name_in_title_word_boundary(self):
         from pipeline.media import name_in_title
