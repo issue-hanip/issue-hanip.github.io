@@ -92,6 +92,16 @@ def namesake_conflict(cats: list[str], names: list[str]) -> bool:
     return True
 
 
+def other_person_only(cats: list[str], names: list[str]) -> bool:
+    """Commons '인물 in 연도' 분류가 있는데 그중 어느 것도 이 인물이 아니면 다른 사람 사진.
+    12-30: 리사 숏츠에 제목이 '제니&리사 포커스'인 파일이 붙었는데 분류는 'Jennie Kim in 2019'·'Rosé Park in 2019'였음."""
+    plain = [re.sub(r"\s*\([^)]*\)", "", n or "").strip() for n in names]
+    dated = [c for c in cats if re.search(r" in \d{4}$", c)]
+    if not dated:
+        return False
+    return not any(name_in_title(c, names) or name_in_title(c, plain) for c in dated)
+
+
 def _clean(html: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", html or "")).strip()[:60]
 
@@ -148,7 +158,7 @@ def search(names: list[str], kind: str = "bitmap", limit: int = 30) -> list[dict
             if kind == "video" and not (8 <= dur <= 900):
                 continue
             cats = [c.get("title", "") for c in p.get("categories") or []]
-            if namesake_conflict(cats, names):
+            if namesake_conflict(cats, names) or other_person_only(cats, names):
                 continue
             out.append({"title": title, "license": lic, "rank": rank,
                         "categorized": any(name_in_title(c, names) for c in cats),

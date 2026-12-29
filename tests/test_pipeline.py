@@ -417,6 +417,15 @@ class T(unittest.TestCase):
         self.assertFalse(namesake_conflict(["Category:Iris 2 press conference"], names))
         self.assertTrue(namesake_conflict(["Category:Kim Young-chul (actor)"], ["Kim Young-chul", "김영철"]))
 
+    def test_other_person_only(self):
+        from pipeline.media import other_person_only
+        names = ["Lalisa Manobal", "리사", "Lisa (rapper)", "Lisa Manobal", "Lisa of BLACKPINK"]
+        self.assertTrue(other_person_only(["Category:Jennie Kim in 2019", "Category:Images from YouTube"], names))
+        self.assertTrue(other_person_only(["Category:Rosé Park in 2019", "Category:Golden Disc Awards 2019"], names))
+        self.assertFalse(other_person_only(["Category:Lalisa Manobal in 2019", "Category:Jennie Kim in 2019"], names))
+        self.assertFalse(other_person_only(["Category:Lisa (rapper) in 2023"], names))
+        self.assertFalse(other_person_only(["Category:Golden Disc Awards 2019"], names))
+
     def test_name_in_title_word_boundary(self):
         from pipeline.media import name_in_title
         self.assertFalse(name_in_title("File:07052026 Kim Min-seok 2.jpg", ["Kim Min", "김민"]))
