@@ -1,21 +1,21 @@
 {
  "weights": {
   "theme": {
-   "tabloid": 1.0,
+   "tabloid": 1.01,
    "neon": 0.5,
-   "paper": 0.84,
-   "mint": 1.02
+   "paper": 0.85,
+   "mint": 1.01
   },
   "layout": {
-   "motion": 0.93,
-   "frame": 1.23
+   "motion": 0.92,
+   "frame": 1.24
   }
  },
  "stats": {
   "theme": {
    "tabloid": {
     "n": 34,
-    "median": 1.0
+    "median": 1.01
    },
    "paper": {
     "n": 25,
@@ -27,7 +27,7 @@
    },
    "mint": {
     "n": 36,
-    "median": 1.02
+    "median": 1.01
    }
   },
   "category": {
@@ -37,7 +37,7 @@
    },
    "사회": {
     "n": 19,
-    "median": 0.52
+    "median": 0.54
    },
    "꿀팁": {
     "n": 5,
@@ -45,21 +45,21 @@
    },
    "화제": {
     "n": 10,
-    "median": 0.3
+    "median": 0.31
    },
    "트렌드": {
     "n": 10,
-    "median": 0.51
+    "median": 0.52
    }
   },
   "layout": {
    "frame": {
     "n": 16,
-    "median": 1.27
+    "median": 1.28
    },
    "motion": {
     "n": 104,
-    "median": 0.93
+    "median": 0.91
    }
   },
   "visual": {
@@ -82,20 +82,6 @@
  ],
  "lessons_at": "2026-12-24T22:00:35+00:00",
  "history": [
-  {
-   "at": "2026-11-30",
-   "scored": 35,
-   "theme": {
-    "tabloid": 1.08,
-    "neon": 0.86,
-    "paper": 0.89,
-    "mint": 1.17
-   },
-   "layout": {
-    "motion": 0.7,
-    "frame": 1.31
-   }
-  },
   {
    "at": "2026-12-01",
    "scored": 41,
@@ -501,7 +487,21 @@
     "motion": 0.93,
     "frame": 1.23
    }
+  },
+  {
+   "at": "2026-12-30",
+   "scored": 120,
+   "theme": {
+    "tabloid": 1.01,
+    "neon": 0.5,
+    "paper": 0.85,
+    "mint": 1.01
+   },
+   "layout": {
+    "motion": 0.92,
+    "frame": 1.24
+   }
   }
  ],
- "updated_at": "2026-12-29T22:43:37+00:00"
+ "updated_at": "2026-12-30T23:55:40+00:00"
 }
